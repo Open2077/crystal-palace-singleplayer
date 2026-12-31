@@ -5,6 +5,7 @@ text beside them. Checks first that everything is there and that the test build'
 """
 import argparse, hashlib, os, re, sys, zipfile
 from paths import ROOT, SCRIPTS, ARCHIVES, script
+VOICES = '1.0.1'          # the voice pack's own version
 WORLD = ['1cc0ba47edc34cdc90f43eb3bb254c31', 'c2a51e0d4b7e4f0e9a3c7c1a5e8d2f60', '5b1c0f6e24a14c7d9e3b1d2f3a4b5c24', '7d2e5c1a28a04b8e9c315a3f0b2d6e28',
          '29d5b2e16f4c4a9d8e323a7c0d1f2b29', '30a7e5c241d94f6b8c3e7b2d9a1f0e30', '29c4a1d05e7a4b8e9d212f6b0c9e1a29']
 
@@ -30,7 +31,7 @@ def main():
     voices, clips = os.path.join(ROOT, 'voices'), []
     for d, _, names in sorted(os.walk(voices)):
         clips += [(os.path.join(d, f), os.path.relpath(os.path.join(d, f), voices).replace(os.sep, '/')) for f in sorted(names)]
-    if clips: pack(clips, os.path.join(dist, 'CrystalPalace-Voices-%s.zip' % version), False)
+    if clips: pack(clips, os.path.join(dist, 'CrystalPalace-Voices-%s.zip' % VOICES), False)
     else: print('no voices/ here: the voice pack is left out')
 
 

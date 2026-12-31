@@ -34,11 +34,11 @@
 | Field | |
 |---|---|
 | Name | Voice pack (needs Audioware) |
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Category | Optional files |
-| Description | Brendan's voice, the airlocks' announcer and the rocket's own sounds. Needs the main file and Audioware. The voices are computer voices. |
+| Description | Brendan's voice, the airlocks' announcer and the rocket's own sounds. Needs the main file and Audioware. The voices are computer voices (Kokoro, Apache licence 2.0). |
 | Mod manager download | yes |
 
 **Permissions**: all rights reserved; no uploading elsewhere, no changed versions, no use of its assets without asking; not in paid mods.
 
-**Pictures**: in-game pictures first. The renders in the multiplayer repository's `docs/images/gallery` are from the world editor and say so in their captions.
+**Pictures**: renders from the world editor; the description and the captions say so.

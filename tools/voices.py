@@ -6,12 +6,14 @@ A = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'v
 D = script('')
 VOL = {'airlock_vent': 0.75, 'airlock_release': 0.9, 'airlock_seal': 0.85, 'rocket_count': 0.45, 'rocket_launch': 0.6, 'rocket_cabin': 0.35, 'rocket_thrusters': 0.5,
        'rocket_shades': 0.5, 'rocket_dock': 0.9, 'rocket_burn': 0.5, 'rocket_landing': 0.6, 'checkpoint_scan': 0.9}
-o = ['# Crystal Palace -- the mod\'s own sounds: Brendan\'s voice, the airlocks\' announcer, the rocket. Played by Audioware', '# (https://www.nexusmods.com/cyberpunk2077/mods/12001); without it the mod works all the same, only without these.', 'version: 1.0.0', 'sfx:']
+# the announcer's sounds keep the names the scripts of 1.0.0 call them by
+EVENT = {'airlock_pressure': 'airlock_pressure_zira', 'airlock_welcome': 'airlock_welcome_zira', 'airlock_departure': 'airlock_departure_zira'}
+o = ['# Crystal Palace -- the mod\'s own sounds: Brendan\'s voice, the airlocks\' announcer, the rocket. Played by Audioware', '# (https://www.nexusmods.com/cyberpunk2077/mods/12001); without it the mod works all the same, only without these.', '# The voices are computer voices made with Kokoro-82M (Apache License 2.0, https://huggingface.co/hexgrad/Kokoro-82M); they imitate no one.', 'version: 1.0.0', 'sfx:']
 n = 0
 for sub in ('', 'brendan'):
     for f in sorted(os.listdir(os.path.join(A, sub))):
         if not f.endswith('.mp3'): continue
-        k = f[:-4]; name = 'cp_' + (sub + '_' if sub else '') + k; n += 1
+        k = f[:-4]; name = 'cp_' + (sub + '_' if sub else '') + EVENT.get(k, k); n += 1
         o += ['  %s:' % name, '    file: %s' % ((sub + '/' if sub else '') + f), '    usage: on-demand']
         if k in VOL: o += ['    settings:', '      volume: %s' % VOL[k]]
 open(os.path.join(A, 'crystal_palace.yml'), 'w', newline='\n').write('\n'.join(o) + '\n')

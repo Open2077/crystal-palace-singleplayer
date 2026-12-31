@@ -1,5 +1,11 @@
 # Changelog
 
+## Voice pack 1.0.1 (30 December 2026)
+
+- New voices for Brendan and for the airlocks' announcer, made with Kokoro, an open voice model whose licence allows commercial use.
+  The mod itself is unchanged: 1.0.0 plays them as it is
+- The announcer now says what the screen says when you leave: "Orbital Air wishes you a pleasant flight"
+
 ## 1.0.0 (30 December 2026)
 
 The first release: the whole station for the single-player game.

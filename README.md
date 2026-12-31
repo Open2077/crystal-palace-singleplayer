@@ -62,6 +62,9 @@ trains and tables -- no server, no launcher, no account. It hangs in space
 
 ## Install
 
+Download it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/42946) or from the
+[releases](https://github.com/Open2077/crystal-palace-singleplayer/releases) here.
+
 Mod manager: add the zip. By hand: unpack it into the game's folder (it holds `archive` and `r6`). The voice pack is a second zip,
 installed the same way; it needs Audioware. Start the game, load a save
 and go to Orbital Air's desk in NCX Spaceport: it is on your map. At the spaceport's gate, at the end of the bridge, a transfer takes
@@ -99,7 +102,7 @@ At Orbital Air's desk choose *Copy the mod's log to the clipboard* and paste it 
 |---|---|
 | `mod/r6/scripts/CrystalPalace` | the scripts (redscript, no DLL): `Flight` the way of the rocket, `Stage` the cabin and the ship, `Travel` the journey, `Train`, `Traffic` and `Boards` NCART, `Felt` what lies on a table and the view of it, `Tables`, `Holdem`, `Pool` and `Rules` the games, `Studio` the Sky Studio, `Extras` the cameras, the clothes and the music, `Air` and `Voice` the sounds, `Sky`, `Moss`, `People`, `Places`, `Shop`, `Slots`, `Sit`, `Gates`, `Doors`, `Life`, `Brendan`, `Menu`, `Screen`, `Log`, `SelfTest` |
 | `mod/archive/pc/mod` | the station: seven world packages made with NCWE Studio, loaded by ArchiveXL |
-| `tools` | what wrote the data (`Data`, `Crowd`, `Spots`, `Seats`, `Rails`, `Machines`, `Lines`, `Wild`, `Models`, `Felts`, `StudioData`, `BoardData`, `MossData`, `ExtrasData.reds`) from the station's project files, the checks, the build |
+| `tools` | what wrote the data (`Data`, `Crowd`, `Spots`, `Seats`, `Rails`, `Machines`, `Lines`, `Wild`, `Models`, `Felts`, `StudioData`, `BoardData`, `MossData`, `ExtrasData.reds`) from the station's project files, the checks, the build; `voice_pack.py` makes the voices |
 
 `python tools/build.py` makes the release zip. `python tools/check_all.py` runs the checks against the multiplayer version's own code: the
 rocket's way (0.13 mm at most), NCART's loops and timetable (3 mm, not one second), the slot machines' pays and the tables' rules
@@ -119,6 +122,7 @@ code cannot be compiled, and redscript 1.0.0-preview.22 does not say so, it leav
   [Codeware](https://github.com/psiberx/cp2077-codeware) (psiberx), [redscript](https://github.com/jac3km4/redscript) (jac3km4).
 - The station was built in NCWE Studio.
 - **Made with AI**: the station's layout, some 300 simple models of its own, the scripts and these texts were made with Claude
-  under nobody71004's direction. The voices of the voice pack are computer voices (Microsoft's text-to-speech); they imitate no one.
+  under nobody71004's direction. The voices of the voice pack are computer voices made with
+  [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open voice model (Apache licence 2.0); they imitate no one.
 
 All rights reserved by the owner.
