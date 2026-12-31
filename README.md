@@ -1,0 +1,124 @@
+<p align="center"><img src="docs/images/hero.jpg" alt="The Crystal Palace, a playable orbital station for Cyberpunk 2077" width="100%"></p>
+
+<h1 align="center">Crystal Palace, single player</h1>
+
+<p align="center"><b>Cyberpunk 2077's orbital luxury station, built in full and open to V.</b><br>
+Book a seat, ride Orbital Air's rocket up from NCX Spaceport, dock at the Sky Port and walk in.</p>
+
+The twin of a multiplayer station, for the ordinary single-player game: the same world files, the same places, the same rocket,
+trains and tables -- no server, no launcher, no account. It hangs in space
+24 km from Night City, with the Earth in its windows and Night City exactly as you left it.
+
+## What you get
+
+- **Orbital Air's desk in NCX Spaceport**, in the same spot as in the multiplayer version and marked on your map. Walk up, press
+  `F`, pick Economy, Business or First Class, hold your hand on the scanner.
+- **The rocket.** A window seat in the cabin, the countdown on NCX's launch mount, lift-off over Night City, the clouds,
+  orbit round the palace, the docking at the Sky Port: 83 seconds. And the way down: undocking, the entry's glow, a landing
+  on the mount. The camera is a part of the cabin, so you stay in your seat at any speed and any frame rate. `V` changes the
+  view (window, aisle, beside the ship), the mouse looks round, `F` twice skips.
+- **The station.** Two habitat rings and a hub, 183 named areas, 35 working lifts, 730 doors that open:
+  - Sky Port with three docks, airlocks and arrival checkpoints, beds of moss along its windows, the Sky Deck with its Christmas
+    tree, the Sky Garden, the glass Head Admin dome
+  - the Sky Studio: a glass-floored dance floor of light that rises out of the Sky Deck and sinks again when you ask it to
+  - two casino levels and the 1.5 km Galleria Casino
+  - Nightclub, Cloud Nine, Sky Lounge, and bars on every level
+  - Food Hall with six kitchens, Arms Market with a range
+  - Snow Realm (snow, igloos, an ice bar, hot tubs), the Terrarium (rainforest, ponds, a waterfall, its snakes and iguanas)
+  - Resort & Spa with an infinity pool, saunas, a pool deck
+  - Grand Hotel: 500 rooms and suites, a lobby, corridors
+  - 35 penthouse mansions, 8 staff residences, a cinema, the Holo Opera House
+  - medbay, server room, monitoring office, the maintenance level and the Palace Core
+- **The casino plays, on the tables themselves.** 201 tables of blackjack, roulette, baccarat and craps, 52 of no-limit hold'em, 7
+  pool tables, 1,536 slot machines with four games and a growing jackpot. Sit down and the view goes over the table (`V` changes
+  it): cards come out of the shoe, your chips lie where you put them, the ball drops into the wheel, the dice tumble down the
+  felt. Hold'em is against four regulars who play what they hold; pool is 8-ball against the house, every shot reckoned ball by
+  ball. The multiplayer palace's own rules and pays, for eddies.
+- **NCART runs.** Eight trains on four lines by the palace's own timetable, platform doors that open for them, departure boards that
+  count the seconds, 24 stops. Take a seat and ride along the line, stand up with `G` and walk through the car, or step before the
+  train with `V`.
+- **People.** Guests at the bars, on the sofas, on the dance floor; bartenders, waitresses, guards, staff. The palace fills
+  round you as you walk (1,309 places). And sixteen Brendans, for a joke, a drink on the house or a chat: type to him, he listens.
+  With Audioware and the voice pack he speaks.
+- **Things to do.** Sit down on the benches, at the Food Hall's stools and in the Holo Opera House, order a drink or a dish, buy
+  ammunition and grenades at the Arms Market, clothes at two boutiques, change into your own outfits at 45 wardrobes and changing
+  rooms, sleep in any of 680 beds, unwind in the sauna, get patched up in the medbay, look through the 19 security cameras.
+- **Its own sound.** The murmur of the casinos, the club, the restaurants, the brook in the Terrarium, the hum of the station; Night
+  City's radio stations in the clubs, the casinos and at the Sky Port's DJ booth, which takes requests.
+- **Space.** A black sky, the stars, the Earth and the Moon. Night City's own clock and weather come back when you do, with the
+  time you spent aboard.
+- **Map boards** all over the palace show you round: 29 places, and the way back to the rocket.
+
+## What it needs
+
+| | Version | |
+|---|---|---|
+| Cyberpunk 2077 | 2.5 or newer, with **Phantom Liberty** | the rocket, the cabin's seats and the airlocks are the expansion's |
+| [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380) | for your game version | |
+| [ArchiveXL](https://www.nexusmods.com/cyberpunk2077/mods/4198) | for your game version | loads the station |
+| [Codeware](https://www.nexusmods.com/cyberpunk2077/mods/7780) | for your game version | |
+| [redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511) | for your game version | tried with 0.5.32, 1.0.0-preview.22 and 1.0.6 |
+| [Audioware](https://www.nexusmods.com/cyberpunk2077/mods/12001) | *optional* | only for the voice pack: Brendan's voice, the airlocks' announcer, the rocket's own sounds |
+
+## Install
+
+Mod manager: add the zip. By hand: unpack it into the game's folder (it holds `archive` and `r6`). The voice pack is a second zip,
+installed the same way; it needs Audioware. Start the game, load a save
+and go to Orbital Air's desk in NCX Spaceport: it is on your map. At the spaceport's gate, at the end of the bridge, a transfer takes
+you into the terminal.
+
+**Before you take it out:** fly back to Night City and save there. Then delete `r6/scripts/CrystalPalace` (and the voice
+pack's `r6/audioware/CrystalPalace`) and the fourteen `archive/pc/mod/ncwe_*` files listed in [docs/FILES.md](docs/FILES.md).
+
+## Settings
+
+[`r6/scripts/CrystalPalace/Config.reds`](mod/r6/scripts/CrystalPalace/Config.reds): the tickets' prices (250, 750 and 2,000 E$; 0 for free),
+how many people are around you at once (34) and how near they are brought in (45 m), the trains, the murmur of the places, the music.
+Fewer people, more frames.
+
+## If something is wrong
+
+At Orbital Air's desk choose *Copy the mod's log to the clipboard* and paste it into a bug report. The same log is kept in
+`red4ext/plugins/Codeware/Persistent/ScriptableServiceContainer.dat`.
+
+- **No prompt at the desk, no pin on the map**: redscript or Codeware is missing or too old for your game version.
+- **You arrive and there is no floor**: ArchiveXL is missing, or not every `ncwe_*.archive` is there. The mod's log says which.
+- **Low frame rate**: lower `People()` first; ray tracing costs the most in the glass halls.
+
+## Known limits
+
+- Changing between two NCART lines is a short cut, not a ride.
+- The other players at the tables are not seen placing their bets: at blackjack, roulette, baccarat and craps you play the house alone.
+- The DJ booth plays the game's own radio stations; the multiplayer version's YouTube screens stay dark.
+- This is the first release. The casino's tables, hold'em, pool, the cameras and the boutiques came last and have been tried the
+  least in the game itself: if something is off, please send the mod's log.
+
+## How it is made
+
+| Folder | |
+|---|---|
+| `mod/r6/scripts/CrystalPalace` | the scripts (redscript, no DLL): `Flight` the way of the rocket, `Stage` the cabin and the ship, `Travel` the journey, `Train`, `Traffic` and `Boards` NCART, `Felt` what lies on a table and the view of it, `Tables`, `Holdem`, `Pool` and `Rules` the games, `Studio` the Sky Studio, `Extras` the cameras, the clothes and the music, `Air` and `Voice` the sounds, `Sky`, `Moss`, `People`, `Places`, `Shop`, `Slots`, `Sit`, `Gates`, `Doors`, `Life`, `Brendan`, `Menu`, `Screen`, `Log`, `SelfTest` |
+| `mod/archive/pc/mod` | the station: seven world packages made with NCWE Studio, loaded by ArchiveXL |
+| `tools` | what wrote the data (`Data`, `Crowd`, `Spots`, `Seats`, `Rails`, `Machines`, `Lines`, `Wild`, `Models`, `Felts`, `StudioData`, `BoardData`, `MossData`, `ExtrasData.reds`) from the station's project files, the checks, the build |
+
+`python tools/build.py` makes the release zip. `python tools/check_all.py` runs the checks against the multiplayer version's own code: the
+rocket's way (0.13 mm at most), NCART's loops and timetable (3 mm, not one second), the slot machines' pays and the tables' rules
+(over 100,000 comparisons), hold'em's hands, the departure boards, the data, and the screen: every menu drawn at seven resolutions, no
+word off the screen or over another. `games_check.py` and `rest_check.py` run the scripts themselves outside the game (`redsrun.py`
+turns redscript into Python): hundreds of hands, spins, throws and shots with random keys -- nothing may hang, no eddie may
+appear or vanish, nothing may stay behind. The checks against the multiplayer version need its project, which is not public.
+
+If you write long tables of numbers into the scripts: keep them in functions without a branch. A branch over more than 32 KB of
+code cannot be compiled, and redscript 1.0.0-preview.22 does not say so, it leaves out half of the mod.
+
+## Credits
+
+- **Cyberpunk 2077**, **Phantom Liberty** and every game asset the station uses are © CD PROJEKT S.A. There are no game files
+  here: the station refers to the game's own models by path. This is a fan work, not made or endorsed by CD PROJEKT RED.
+- [RED4ext](https://github.com/WopsS/RED4ext) (WopsS), [ArchiveXL](https://github.com/psiberx/cp2077-archive-xl) and
+  [Codeware](https://github.com/psiberx/cp2077-codeware) (psiberx), [redscript](https://github.com/jac3km4/redscript) (jac3km4).
+- The station was built in NCWE Studio.
+- **Made with AI**: the station's layout, some 300 simple models of its own, the scripts and these texts were made with Claude
+  under nobody71004's direction. The voices of the voice pack are computer voices (Microsoft's text-to-speech); they imitate no one.
+
+All rights reserved by the owner.

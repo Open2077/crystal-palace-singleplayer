@@ -1,0 +1,12 @@
+# everything in the repository keeps its line endings; what must be LF is LF
+* text=auto
+*.py   text eol=lf
+*.md   text eol=lf
+*.reds text eol=lf
+*.bbcode text eol=lf
+*.archive binary
+*.jpg binary
+*.png binary
+*.zip binary
+# stored byte for byte: the release and the multiplayer station's copies match them
+mod/archive/** -text

@@ -1,0 +1,40 @@
+{
+  "streaming": {
+    "blocks": [
+      "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\world.streamingblock"
+    ]
+  },
+  "resource": {
+    "patch": {
+      "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.devices": [
+        "base\\worlds\\03_night_city\\_compiled\\default\\03_night_city.devices"
+      ],
+      "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.psrep": [
+        "base\\worlds\\03_night_city\\_compiled\\default\\03_night_city.psrep"
+      ]
+    }
+  },
+  "localization": {
+    "onscreens": {
+      "en-us": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "fr-fr": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "de-de": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "es-es": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "es-mx": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "it-it": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "pl-pl": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "pt-br": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "ru-ru": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "zh-cn": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "zh-tw": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "jp-jp": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "kr-kr": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "ar-ar": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "cz-cz": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "hu-hu": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "th-th": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "tr-tr": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json",
+      "ua-ua": "ncwe\\30a7e5c241d94f6b8c3e7b2d9a1f0e30\\elevators.json"
+    }
+  }
+}
