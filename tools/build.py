@@ -25,6 +25,7 @@ def main():
             if not os.path.isfile(p): sys.exit('missing: ' + p)
             files.append((p, 'archive/pc/mod/ncwe_' + w + ext))
     for f in sorted(os.listdir(SCRIPTS)): files.append((os.path.join(SCRIPTS, f), 'r6/scripts/CrystalPalace/' + f))
+    files.append((os.path.join(ROOT, 'LICENSE'), 'r6/scripts/CrystalPalace/LICENSE.txt'))
     dist = os.path.join(ROOT, 'dist'); os.makedirs(dist, exist_ok=True)
     pack(files, os.path.join(dist, 'CrystalPalace-%s%s.zip' % (version, '-test' if a.test else '')), a.test)
     # the voice pack is a file of its own (its clips are not in the repository)

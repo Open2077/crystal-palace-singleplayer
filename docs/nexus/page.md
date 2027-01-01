@@ -5,13 +5,13 @@
 | Game | Cyberpunk 2077 |
 | Name | The Crystal Palace - Playable Orbital Station |
 | Category | Locations |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Author | nobody71004 |
 | Language | English |
 
 **Summary** (what the lists show):
 
-> Cyberpunk's orbital luxury station, built in full. Book a seat at NCX Spaceport, ride the rocket up, walk in: casinos, hold'em and pool on real tables, a running metro, a 500-room hotel, 35 mansions, a rainforest, a snow resort, an opera house. No quest needed.
+> Cyberpunk's orbital luxury station, built in full. Book a seat at NCX Spaceport, ride the rocket up, walk in: casinos, hold'em and pool on real tables, a running metro, moving walkways, a 500-room hotel, 35 mansions, a rainforest, a snow resort, an opera house. No quest needed.
 
 **Description**: [description.bbcode](description.bbcode)
 
@@ -24,7 +24,7 @@
 | Field | |
 |---|---|
 | Name | The Crystal Palace |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Category | Main files |
 | Description | The whole station. Unpack into the game's folder, or install with a mod manager. |
 | Mod manager download | yes |
@@ -41,4 +41,4 @@
 
 **Permissions**: all rights reserved; no uploading elsewhere, no changed versions, no use of its assets without asking; not in paid mods.
 
-**Pictures**: renders from the world editor; the description and the captions say so.
+**Pictures**: renders made outside the game; the description and the captions say so.

@@ -360,7 +360,7 @@ public class CPStudio extends IScriptable {
       let i = this.Chair(v.GetWorldPosition());
       if i >= 0 {
         let a = CPGeo.Rad(q[i * 3 + 2]);
-        let seat = CPStudio.World(CPGeo.V(q[i * 3] - SinF(a) * 0.05, q[i * 3 + 1] + CosF(a) * 0.05, this.Off(), 1.0));
+        let seat = CPStudio.World(CPGeo.V(q[i * 3] - SinF(a) * 0.317, q[i * 3 + 1] + CosF(a) * 0.317, this.Off(), 1.0));
         this.sys.Sit().Down(seat, CPGeo.Wrap(q[i * 3 + 2] + CPStudioData.Yaw()), false);
       }
       return;

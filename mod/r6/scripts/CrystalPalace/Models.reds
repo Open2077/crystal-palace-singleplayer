@@ -114,7 +114,7 @@ public abstract class CPModels {
       case 94: return r"ncwe\\custom\\cp_puck_on_997c3e\\cp_puck_on_997c3e.mesh";
       case 95: return r"ncwe\\custom\\cp_puck_off_b424fc\\cp_puck_off_b424fc.mesh";
       case 96: return r"ncwe\\custom\\cp_dealer_button_8bd446\\cp_dealer_button_8bd446.mesh";
-      case 97: return r"ncwe\\custom\\cp_roulette_dolly_b027cc\\cp_roulette_dolly_b027cc.mesh";
+      case 97: return r"ncwe\\custom\\cp_roulette_dolly_ca0a69\\cp_roulette_dolly_ca0a69.mesh";
       case 98: return r"ncwe\\custom\\cp_roulette_ball_a7ccc3\\cp_roulette_ball_a7ccc3.mesh";
       case 99: return r"base\\environment\\decoration\\recreation\\games\\casino_table_roulette\\casino_table_roulette_spin.mesh";
       case 100: return r"ncwe\\custom\\cp_pool_ball_0_1f9497\\cp_pool_ball_0_1f9497.mesh";
@@ -133,7 +133,7 @@ public abstract class CPModels {
       case 113: return r"ncwe\\custom\\cp_pool_ball_13_4d4de7\\cp_pool_ball_13_4d4de7.mesh";
       case 114: return r"ncwe\\custom\\cp_pool_ball_14_9d60a9\\cp_pool_ball_14_9d60a9.mesh";
       case 115: return r"ncwe\\custom\\cp_pool_ball_15_a73363\\cp_pool_ball_15_a73363.mesh";
-      case 116: return r"ncwe\\custom\\cp_pool_cue_4c143e\\cp_pool_cue_4c143e.mesh";
+      case 116: return r"ncwe\\custom\\cp_pool_cue_bbed53\\cp_pool_cue_bbed53.mesh";
     }
     return r"ncwe\\custom\\cp_chip_1000_3_102b30\\cp_chip_1000_3_102b30.mesh";
   }

@@ -7,7 +7,6 @@ L = lua54.LuaRuntime(unpack_returned_tuples=True)
 L.execute("CrystalPalace={}")
 for f in ('station', 'opera'): L.execute(open(R + f + '.lua', encoding='utf-8').read())
 G = L.eval('CrystalPalace'); O = G.layout.opera
-PAN = 0.25                                  # server/opera.lua: the posture's anchor is so far behind the seat's front edge
 def fl(v, n=3): s = ('%.*f' % (n, v)).rstrip('0').rstrip('.'); return '0.0' if s in ('-0', '0') else (s if '.' in s else s + '.0')
 runs = list(O.runs.values()); boxes = list(O.boxes.values())
 W = ['''// Crystal Palace -- the Holo Opera House's seats: %d in %d arcs and %d in the boxes, the multiplayer station's. Written by tools/seats.py.
@@ -24,7 +23,7 @@ public struct CPArc {
   public let tier: Bool;        // a tier's seats are turned a little to the stage; the stalls' face their centre
 }
 
-/// a seat found: the floor under its pan, and which way it faces
+/// a seat found: the floor at its front edge (there the game anchors those who sit), and which way it faces
 public struct CPSeat {
   public let ok: Bool;
   public let at: Vector4;
@@ -57,13 +56,12 @@ public class CPSeats extends IScriptable {
     return Rad2Deg(AtanF(-dx, dy));
   }
 
-  /// a seat from its front edge: the floor under its pan, a quarter of a metre behind it
+  /// a seat from its front edge
   private final static func Of(x: Float, y: Float, z: Float, yaw: Float, far: Float) -> CPSeat {
     let s: CPSeat;
-    let a = Deg2Rad(yaw);
     s.ok = true;
     s.yaw = CPGeo.Wrap(yaw);
-    s.at = CPGeo.V(x + SinF(a) * %s, y - CosF(a) * %s, z, 1.0);
+    s.at = CPGeo.V(x, y, z, 1.0);
     s.far = far;
     return s;
   }
@@ -110,7 +108,7 @@ public class CPSeats extends IScriptable {
     }
     return best;
   }
-''' % (sum(r.n for r in runs), len(runs), len(boxes), fl(PAN), fl(PAN), fl(O.o.x), fl(O.o.y), fl(O.holo.x), fl(O.holo.y), fl(O.turnPart or 0.75), fl(O.maxTurn or 28), fl(O.maxTurn or 28))]
+''' % (sum(r.n for r in runs), len(runs), len(boxes), fl(O.o.x), fl(O.o.y), fl(O.holo.x), fl(O.holo.y), fl(O.turnPart or 0.75), fl(O.maxTurn or 28), fl(O.maxTurn or 28))]
 N = 90
 for i in range(0, len(runs), N):
     W.append('  private final func Fill%d() {' % (i // N))

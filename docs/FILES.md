@@ -9,13 +9,13 @@ Fourteen files. The names are the station's project ids; they stay the same in e
 
 | File | What | Size |
 |---|---|---|
-| `ncwe_1cc0ba47edc34cdc90f43eb3bb254c31.archive`, `.archive.xl` | the station: rings, hub, hotel, resort, Snow Realm, Terrarium, mansions | 20.9 MB |
-| `ncwe_c2a51e0d4b7e4f0e9a3c7c1a5e8d2f60.archive`, `.archive.xl` | the casinos and the Galleria | 6.4 MB |
+| `ncwe_1cc0ba47edc34cdc90f43eb3bb254c31.archive`, `.archive.xl` | the station: rings, hub, hotel, resort, Snow Realm, Terrarium, mansions | 21.0 MB |
+| `ncwe_c2a51e0d4b7e4f0e9a3c7c1a5e8d2f60.archive`, `.archive.xl` | the casinos and the Galleria | 6.5 MB |
 | `ncwe_5b1c0f6e24a14c7d9e3b1d2f3a4b5c24.archive`, `.archive.xl` | the lights | 0.8 MB |
-| `ncwe_7d2e5c1a28a04b8e9c315a3f0b2d6e28.archive`, `.archive.xl` | the Sky Port | 1.7 MB |
-| `ncwe_29d5b2e16f4c4a9d8e323a7c0d1f2b29.archive`, `.archive.xl` | NCART: tracks, stations, platform doors | 2.0 MB |
-| `ncwe_30a7e5c241d94f6b8c3e7b2d9a1f0e30.archive`, `.archive.xl` | the cinema and the Holo Opera House | 3.9 MB |
-| `ncwe_29c4a1d05e7a4b8e9d212f6b0c9e1a29.archive`, `.archive.xl` | Christmas | 5.2 MB |
+| `ncwe_7d2e5c1a28a04b8e9c315a3f0b2d6e28.archive`, `.archive.xl` | the Sky Port, the station from outside, the walls, the moving walkways, the Terrarium's moss | 16.8 MB |
+| `ncwe_29d5b2e16f4c4a9d8e323a7c0d1f2b29.archive`, `.archive.xl` | NCART: tracks, stations, platform doors | 2.1 MB |
+| `ncwe_30a7e5c241d94f6b8c3e7b2d9a1f0e30.archive`, `.archive.xl` | the cinema and the Holo Opera House | 6.9 MB |
+| `ncwe_29c4a1d05e7a4b8e9d212f6b0c9e1a29.archive`, `.archive.xl` | Christmas | 7.9 MB |
 
 These are the very files the multiplayer station uses. If you also play on a server that sends them, one copy is enough.
 
@@ -24,10 +24,12 @@ These are the very files the multiplayer station uses. If you also play on a ser
 | File | What |
 |---|---|
 | `Air.reds` | how the palace sounds |
+| `Belts.reds` | where their belts are and how fast they run |
 | `BoardData.reds` | where the boards hang |
 | `Boards.reds` | NCART's departure boards |
 | `Brendan.reds` | Brendan |
 | `Config.reds` | what you may change |
+| `Couches.reds` | every sofa, armchair and cinema seat to sit on |
 | `Crowd.reds` | where the guests and the staff are |
 | `Data.reds` | the names of its places, the map boards' list |
 | `Doors.reds` | the station's doors |
@@ -69,7 +71,9 @@ These are the very files the multiplayer station uses. If you also play on a ser
 | `Train.reds` | riding NCART |
 | `Travel.reds` | the journey: Orbital Air's rocket, and the short cuts |
 | `Voice.reds` | the voice pack, when it is there |
+| `Walkways.reds` | the moving walkways carry you |
 | `Wild.reds` | the ways of the Terrarium's animals and of the Christmas train |
+| `LICENSE.txt` | the licence (`LICENSE` in the repository) |
 
 ## What the mod keeps
 

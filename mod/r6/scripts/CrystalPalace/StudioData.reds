@@ -115,8 +115,8 @@ public abstract class CPStudioData {
     if i == 1 { return r"ncwe\\custom\\cp_studio_bar_m_8332d1\\cp_studio_bar_m_8332d1.mesh"; }
     return r"ncwe\\custom\\cp_studio_bar_v_0c96ce\\cp_studio_bar_v_0c96ce.mesh";
   }
-  public final static func Body() -> ResRef = r"ncwe\\custom\\cp_studio_body_048062\\cp_studio_body_048062.mesh"
+  public final static func Body() -> ResRef = r"ncwe\\custom\\cp_studio_body_7d3c50\\cp_studio_body_7d3c50.mesh"
   public final static func Glass() -> ResRef = r"base\\environment\\architecture\\common\\windows\\window_generic\\window_glass_1x1x1m_a.mesh"
-  public final static func Frame() -> ResRef = r"ncwe\\custom\\cp_studio_door_88e88b\\cp_studio_door_88e88b.mesh"
+  public final static func Frame() -> ResRef = r"ncwe\\custom\\cp_studio_door_0f0aa5\\cp_studio_door_0f0aa5.mesh"
   public final static func Chair() -> ResRef = r"base\\environment\\decoration\\furniture\\restaurant\\bar_lounge_chair\\bar_lounge_chair_a.mesh"
 }

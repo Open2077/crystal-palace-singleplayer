@@ -12,6 +12,9 @@ public class CPSelfTest extends IScriptable {
   private let m_stop: Int32;
   private let m_from: Vector4;
   private let m_money: Int32;
+  private let m_auto: Bool;           // the test kit's run: more places, each looked at both ways, the ride from outside, the game quits at its end
+  private let m_turned: Bool;
+  private let m_view: Int32;
 
   public final func Running() -> Bool = this.m_step > 0
 
@@ -34,6 +37,36 @@ public class CPSelfTest extends IScriptable {
     this.m_stop = 0;
     this.Next(1, now);
     this.sys.Wake();
+  }
+
+  /// the test kit's run (Config.reds: AutoTest)
+  public final func BeginAuto(now: Float) {
+    this.m_auto = true;
+    CPLog("test", "by itself: the test kit's run");
+    this.Begin(now);
+  }
+
+  /// the guide's places it goes to
+  private final func Stops() -> array<Int32> {
+    if this.m_auto { return [1, 12, 2, 24, 3, 21, 18, 23, 26, 4, 5, 6, 14, 16, 10]; }
+    return [2, 14, 12, 16, 4, 6, 3];
+  }
+
+  /// the other way round, for the test kit's second picture of a place
+  private final func TurnRound() {
+    let p = this.sys.Player();
+    let at = p.GetWorldPosition();
+    GameInstance.GetTeleportationFacility(this.sys.Game()).Teleport(p, at, CPGeo.Facing(p.GetWorldYaw() + 180.0));
+  }
+
+  /// the test kit's run looks at a ride through all its windows: `first` and `second`: the seconds at which the view changes
+  private final func Views(since: Float, first: Float, second: Float) {
+    if !this.m_auto { return; }
+    let want = since > second ? 2 : (since > first ? 1 : 0);
+    while this.m_view < want {
+      this.m_view += 1;
+      this.sys.Travel().NextView();
+    }
   }
 
   private final func Camera(when: String) {
@@ -105,7 +138,7 @@ public class CPSelfTest extends IScriptable {
         break;
       case 4:
         // the guide's places, one after another
-        let list = [2, 14, 12, 16, 4, 6, 3];
+        let list = this.Stops();
         if this.m_stop >= ArraySize(list) {
           this.Next(20, now);
           break;
@@ -116,9 +149,14 @@ public class CPSelfTest extends IScriptable {
         this.Next(5, now);
         break;
       case 5:
-        if !travel.Busy() && since > 13.0 {
-          let list2 = [2, 14, 12, 16, 4, 6, 3];
+        if this.m_auto && !this.m_turned && !travel.Busy() && since > 12.0 {
+          this.m_turned = true;
+          this.TurnRound();
+        }
+        if !travel.Busy() && since > (this.m_auto ? 19.0 : 13.0) {
+          let list2 = this.Stops();
           let was = CPAreas.Guide(list2[this.m_stop]);
+          this.m_turned = false;
           this.Here(was.name);
           this.m_stop += 1;
           this.Next(4, now);
@@ -178,7 +216,7 @@ public class CPSelfTest extends IScriptable {
         let bench = this.Bench();
         if bench < 0 {
           CPLog("test", "no bench near");
-          this.Next(6, now);
+          this.Next(29, now);
           break;
         }
         let b = CPSpots.Get().places[bench];
@@ -207,15 +245,62 @@ public class CPSelfTest extends IScriptable {
         if since > 5.0 {
           CPLog("test", s"off the bench: \(this.sys.Sit().Busy() ? "STILL SITTING" : "up"), V at \(CPV(this.sys.Player().GetWorldPosition()))");
           this.sys.Sit().Abort("the self-test goes on");
+          // a moving walkway: V is stood on the belt to the cinema and carried
+          let belt = this.sys.Walkways().Start(2);
+          GameInstance.GetTeleportationFacility(this.sys.Game()).Teleport(this.sys.Player(), CPGeo.V(belt.X, belt.Y, belt.Z, 1.0), CPGeo.Facing(belt.W));
+          this.Say("a moving walkway: let it carry you");
+          this.Next(31, now);
+        }
+        break;
+      case 31:
+        if since > 16.0 {
+          CPLog("test", s"on the walkway: \(this.sys.Walkways().Riding() ? "carried" : "NOT CARRIED"), \(this.sys.Walkways().Ride()); V at \(CPV(this.sys.Player().GetWorldPosition())); \(this.Fps())");
+          // a cinema seat
+          let c = this.sys.CouchesData();
+          let k = 0;
+          while k < ArraySize(c.all) && c.all[k].kind != 5 { k += 1; }
+          if k >= ArraySize(c.all) {
+            CPLog("test", "no cinema seat");
+            this.Next(6, now);
+            break;
+          }
+          let way = Deg2Rad(c.all[k].yaw);
+          GameInstance.GetTeleportationFacility(this.sys.Game()).Teleport(this.sys.Player(), CPGeo.V(c.all[k].x - SinF(way) * 0.9, c.all[k].y + CosF(way) * 0.9, c.all[k].z + 0.03, 1.0), CPGeo.Facing(c.all[k].yaw));
+          this.Say("a seat in the cinema");
+          this.Next(32, now);
+        }
+        break;
+      case 32:
+        if since > 3.0 {
+          let at = this.sys.Player().GetWorldPosition();
+          let seat = this.sys.CouchesData().Nearest(at, 2.0, this.sys.People());
+          CPLog("test", s"the cinema: a seat \(seat.ok ? "at " + CPV(seat.at) : "NOT FOUND") from \(CPV(at))");
+          if seat.ok { this.sys.Sit().Down(seat.at, seat.yaw, false); }
+          this.Next(33, now);
+        }
+        break;
+      case 33:
+        if since > 7.0 {
+          CPLog("test", s"in the cinema: \(this.sys.Sit().Seated() ? "seated" : "NOT SEATED"), V at \(CPV(this.sys.Player().GetWorldPosition()))");
+          this.Camera("in the cinema");
+          this.sys.Sit().Up();
+          this.Next(34, now);
+        }
+        break;
+      case 34:
+        if since > 4.0 {
+          this.sys.Sit().Abort("the self-test goes on");
           this.Next(6, now);
         }
         break;
       case 6:
         this.Say("down in the rocket: V changes the view, the mouse looks round");
         this.sys.Down(true);
+        this.m_view = 0;
         this.Next(7, now);
         break;
       case 7:
+        this.Views(since, 8.0, 10.0);     // (from outside while the palace is near)
         if !travel.Busy() {
           CPLog("test", s"the way down took \(CPF(since, 1)) s: \(this.Fps())");
           this.Camera("after the way down");
@@ -227,10 +312,12 @@ public class CPSelfTest extends IScriptable {
           this.Here("NCX Spaceport");
           this.Say("up in the rocket");
           this.sys.Up(true, 1);
+          this.m_view = 0;
           this.Next(9, now);
         }
         break;
       case 9:
+        this.Views(since, 42.0, 48.0);
         if !travel.Busy() {
           CPLog("test", s"the way up took \(CPF(since, 1)) s: \(this.Fps())");
           this.Camera("after the way up");
@@ -243,24 +330,36 @@ public class CPSelfTest extends IScriptable {
           CPLog("test", "SELF-TEST done");
           this.m_step = 0;
           GameInstance.GetInkSystem().SetClipboardText(this.sys.LogText());
+          if this.m_auto {
+            this.sys.Screen().Note("SELF-TEST DONE. The game closes by itself now.", 20.0);
+            this.Next(40, now);
+            break;
+          }
           this.sys.Screen().Note("SELF-TEST DONE. Look round as long as you like, then quit the game normally.", 20.0);
           this.sys.Wake();
+        }
+        break;
+      case 40:
+        if since > 8.0 {
+          CPLog("test", "the game is asked to quit");
+          this.m_step = 0;
+          GameInstance.GetSystemRequestsHandler().ExitGame();
         }
         break;
     }
   }
 
-  /// the nearest bench on this level
+  /// the nearest bench, on this level if there is one
   private final func Bench() -> Int32 {
     let all = CPSpots.Get();
     let at = this.sys.Player().GetWorldPosition();
     let best = -1;
-    let least = 150.0;
+    let least = 100000.0;
     let i = 0;
     while i < ArraySize(all.places) {
       let p = all.places[i];
-      if p.kind == 23 && AbsF(p.z - at.Z) < 2.0 {
-        let d = CPGeo.Dist2D(p.x, p.y, at.X, at.Y);
+      if p.kind == 23 {
+        let d = CPGeo.Dist2D(p.x, p.y, at.X, at.Y) + AbsF(p.z - at.Z) * 10.0;
         if d < least {
           least = d;
           best = i;

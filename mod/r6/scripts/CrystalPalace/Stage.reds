@@ -76,15 +76,15 @@ public class CPStage extends IScriptable {
 
   /// the game puts the cabin together: its parts
   public final func OnCabin(e: ref<Entity>) {
-    let shell = CPStage.NewMesh(1, n"cp_shell", r"ncwe\\custom\\cp_shuttle_cabin_ea19e9\\cp_shuttle_cabin_ea19e9.mesh", n"default");
+    let shell = CPStage.NewMesh(1, n"cp_shell", r"ncwe\\custom\\cp_shuttle_cabin_bd633c\\cp_shuttle_cabin_bd633c.mesh", n"default");
     e.AddComponent(shell);
-    this.m_shades = CPStage.NewMesh(2, n"cp_shades", r"ncwe\\custom\\cp_shuttle_shades_c188be\\cp_shuttle_shades_c188be.mesh", n"default");
+    this.m_shades = CPStage.NewMesh(2, n"cp_shades", r"ncwe\\custom\\cp_shuttle_shades_7c4875\\cp_shuttle_shades_7c4875.mesh", n"default");
     e.AddComponent(this.m_shades);
-    this.m_fore = CPStage.NewMesh(3, n"cp_hatch_fore", r"ncwe\\custom\\cp_shuttle_leaf_9c9e72\\cp_shuttle_leaf_9c9e72.mesh", n"default");
+    this.m_fore = CPStage.NewMesh(3, n"cp_hatch_fore", r"ncwe\\custom\\cp_shuttle_leaf_4efaa1\\cp_shuttle_leaf_4efaa1.mesh", n"default");
     this.m_fore.SetLocalPosition(CPGeo.V(3.605, 12.0, 0.0, 1.0));
     this.m_fore.SetLocalOrientation(CPGeo.Turn(90.0, 0.0, 0.0));
     e.AddComponent(this.m_fore);
-    this.m_aft = CPStage.NewMesh(4, n"cp_hatch_aft", r"ncwe\\custom\\cp_shuttle_leaf_9c9e72\\cp_shuttle_leaf_9c9e72.mesh", n"default");
+    this.m_aft = CPStage.NewMesh(4, n"cp_hatch_aft", r"ncwe\\custom\\cp_shuttle_leaf_4efaa1\\cp_shuttle_leaf_4efaa1.mesh", n"default");
     this.m_aft.SetLocalPosition(CPGeo.V(3.605, 12.0, 0.0, 1.0));
     this.m_aft.SetLocalOrientation(CPGeo.Turn(-90.0, 0.0, 0.0));
     e.AddComponent(this.m_aft);

@@ -12,7 +12,7 @@ public struct CPArc {
   public let tier: Bool;        // a tier's seats are turned a little to the stage; the stalls' face their centre
 }
 
-/// a seat found: the floor under its pan, and which way it faces
+/// a seat found: the floor at its front edge (there the game anchors those who sit), and which way it faces
 public struct CPSeat {
   public let ok: Bool;
   public let at: Vector4;
@@ -45,13 +45,12 @@ public class CPSeats extends IScriptable {
     return Rad2Deg(AtanF(-dx, dy));
   }
 
-  /// a seat from its front edge: the floor under its pan, a quarter of a metre behind it
+  /// a seat from its front edge
   private final static func Of(x: Float, y: Float, z: Float, yaw: Float, far: Float) -> CPSeat {
     let s: CPSeat;
-    let a = Deg2Rad(yaw);
     s.ok = true;
     s.yaw = CPGeo.Wrap(yaw);
-    s.at = CPGeo.V(x + SinF(a) * 0.25, y - CosF(a) * 0.25, z, 1.0);
+    s.at = CPGeo.V(x, y, z, 1.0);
     s.far = far;
     return s;
   }

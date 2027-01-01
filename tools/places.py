@@ -59,19 +59,20 @@ for t in L.eval('CasinoData').tables.values():
     k = {'blackjack': 'BLACKJACK', 'roulette': 'ROULETTE', 'baccarat': 'BACCARAT', 'craps': 'CRAPS'}.get(t.game)
     if k: add(k, t.x, t.y, t.z, {'ROULETTE': 2.6, 'CRAPS': 3.0}.get(k, 2.4)); nt += 1
 print('TABLES', nt)
-# to sit on, as on the multiplayer station (its server/seats.lua): every bench two places, the Food Hall's stools, the studio's chairs;
-# which: the way the sitter faces, in tenths of a degree
+# to sit on, as on the multiplayer station (its server/seats.lua): every bench two places, the Food Hall's stools, the studio's chairs,
+# each at its seat's front edge; which: the way the sitter faces, in tenths of a degree. (The sofas and armchairs: couches.py)
+STOOL_FRONT, ARMCHAIR_FRONT = 0.174, 0.317
 nb = 0
 for b in LL.benches.list.values():
     x, y, z, yaw = list(b.values())[:4]; a = math.radians(yaw); c, s_ = math.cos(a), math.sin(a); depth = LL.benches.depth
     for off in LL.benches.seats.values():
         add('SEAT', x + off * c - depth * s_, y + off * s_ + depth * c, z, 1.5, round(yaw * 10) % 3600); nb += 1
 for st_ in LL.food.stools.values():
-    x, y, z, yaw = list(st_.values())[:4]; add('STOOL', x, y, z, 1.4, round(yaw * 10) % 3600); nb += 1
+    x, y, z, yaw = list(st_.values())[:4]; a = math.radians(yaw); add('STOOL', x - math.sin(a) * STOOL_FRONT, y + math.cos(a) * STOOL_FRONT, z, 1.4, round(yaw * 10) % 3600); nb += 1
 SU = LL.studio; a0 = math.radians(SU.yaw); c0, s0 = math.cos(a0), math.sin(a0)
 for ch in SU.chairs.values():
     cx, cy, cy_ = list(ch.values())[:3]; hd = (SU.yaw + cy_) % 360.0; a = math.radians(hd)
-    add('SEAT', SU.x + c0 * cx - s0 * cy - math.sin(a) * 0.05, SU.y + s0 * cx + c0 * cy + math.cos(a) * 0.05, SU.floor, 1.5, round(hd * 10) % 3600); nb += 1
+    add('SEAT', SU.x + c0 * cx - s0 * cy - math.sin(a) * ARMCHAIR_FRONT, SU.y + s0 * cx + c0 * cy + math.cos(a) * ARMCHAIR_FRONT, SU.floor, 1.5, round(hd * 10) % 3600); nb += 1
 print('SEATS', nb)
 import pickle; pickle.dump((out, st, gates), open(work('places.pkl'), 'wb'))
 print(collections.Counter(o[0] for o in out), len(out))

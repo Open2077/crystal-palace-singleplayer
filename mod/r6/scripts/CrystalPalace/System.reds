@@ -62,8 +62,10 @@ public class CPSystem extends ScriptableSystem {
   private let m_pool: ref<CPPool>;
   private let m_holdem: ref<CPHoldem>;
   private let m_sit: ref<CPSit>;
+  private let m_walkways: ref<CPWalkways>;
   private let m_air: ref<CPAir>;
   private let m_seats: ref<CPSeats>;
+  private let m_couches: ref<CPCouches>;
   private let m_ready: Bool;
   private let m_aboard: Bool;
   private let m_aboardTime: Float;
@@ -98,6 +100,7 @@ public class CPSystem extends ScriptableSystem {
   private let m_input: Bool;
   private let m_startedAt: Float;
   private let m_test: ref<CPSelfTest>;
+  private let m_autoTested: Bool;
   private let m_plan: ref<CPPlan>;          // the station's data: read once a session, as each is first asked for
   private let m_spots: ref<CPSpots>;
   private let m_crowd: ref<CPCrowd>;
@@ -188,6 +191,8 @@ public class CPSystem extends ScriptableSystem {
       this.m_holdem.sys = this;
       this.m_sit = new CPSit();
       this.m_sit.sys = this;
+      this.m_walkways = new CPWalkways();
+      this.m_walkways.Init(this);
       this.m_air = new CPAir();
       this.m_air.sys = this;
       this.m_shop = new CPShop();
@@ -225,6 +230,7 @@ public class CPSystem extends ScriptableSystem {
       this.m_felt.Clear();
       this.m_boards.Clear();
       this.m_moss.Clear();
+      this.m_walkways.Clear();
       CPLog("mod", "session over");
       this.m_ready = false;
     }
@@ -340,6 +346,14 @@ public class CPSystem extends ScriptableSystem {
     return this.m_rails;
   }
 
+  public final func CouchesData() -> ref<CPCouches> {
+    if !IsDefined(this.m_couches) {
+      this.m_couches = new CPCouches();
+      this.m_couches.Fill();
+    }
+    return this.m_couches;
+  }
+
   public final func SeatsData() -> ref<CPSeats> {
     if !IsDefined(this.m_seats) {
       this.m_seats = new CPSeats();
@@ -397,6 +411,7 @@ public class CPSystem extends ScriptableSystem {
   public final func Brendan() -> ref<CPBrendan> = this.m_brendan
   public final func Tables() -> ref<CPTables> = this.m_tables
   public final func Sit() -> ref<CPSit> = this.m_sit
+  public final func Walkways() -> ref<CPWalkways> = this.m_walkways
   public final func Felt() -> ref<CPFelt> = this.m_felt
   public final func Pool() -> ref<CPPool> = this.m_pool
   public final func Holdem() -> ref<CPHoldem> = this.m_holdem
@@ -603,11 +618,14 @@ public class CPSystem extends ScriptableSystem {
     if this.m_studio.Busy() {
       this.m_studio.Step(dt, now);
     }
+    if this.m_walkways.Busy() {
+      this.m_walkways.Step(dt);
+    }
     this.m_pool.Step(dt);
     this.m_felt.Step(dt);
     this.m_slots.Step(MinF(dt, 0.1));
     let moving = this.m_screen.Step(MinF(dt, 0.1));
-    if !moving && !this.Moving() && !this.m_test.Running() && !this.m_slots.Busy() && !this.m_traffic.Busy() && !this.m_life.Busy() && !this.m_studio.Busy() && !this.m_felt.Busy() {
+    if !moving && !this.Moving() && !this.m_test.Running() && !this.m_slots.Busy() && !this.m_traffic.Busy() && !this.m_life.Busy() && !this.m_studio.Busy() && !this.m_felt.Busy() && !this.m_walkways.Busy() {
       this.m_frameOn = false;
     }
   }
@@ -628,6 +646,10 @@ public class CPSystem extends ScriptableSystem {
     }
     this.Watch(now);
     this.m_screen.Fit();
+    if CPConfig.AutoTest() && !this.m_autoTested && now - this.m_startedAt > 12.0 && !this.InMenu() {
+      this.m_autoTested = true;
+      this.m_test.BeginAuto(now);
+    }
     this.m_test.Tick(now);
     this.Scanning(now);
     this.m_tables.Tick(now);
@@ -653,6 +675,7 @@ public class CPSystem extends ScriptableSystem {
         this.m_felt.Clear();
         this.m_boards.Clear();
         this.m_moss.Clear();
+        this.m_walkways.Clear();
       }
     }
     if this.m_aboard {
@@ -670,6 +693,7 @@ public class CPSystem extends ScriptableSystem {
       this.m_felt.Tick(at, now);
       this.m_boards.Tick(at, now);
       this.m_moss.Tick(at, now);
+      this.m_walkways.Tick(at);
       this.Catch(at, dt);
     } else {
       this.m_lastZ = 0.0;
@@ -879,6 +903,7 @@ public class CPSystem extends ScriptableSystem {
       this.m_felt.Clear();
       this.m_boards.Clear();
       this.m_moss.Clear();
+      this.m_walkways.Clear();
     }
   }
 
@@ -1177,7 +1202,7 @@ public abstract class CPInstall {
       if !d.ArchiveExists(names[i] + ".archive") { missing += " " + names[i]; }
       i += 1;
     }
-    let cabin = d.ResourceExists(r"ncwe\\custom\\cp_shuttle_cabin_ea19e9\\cp_shuttle_cabin_ea19e9.mesh");
+    let cabin = d.ResourceExists(r"ncwe\\custom\\cp_shuttle_cabin_bd633c\\cp_shuttle_cabin_bd633c.mesh");
     let ship = d.ResourceExists(r"ep1\\vehicles\\special\\orbital_air_rocket_basic_01.ent");
     let host = d.ResourceExists(CPStage.Host());
     return s"world archives \(Equals(missing, "") ? "all there" : "MISSING:" + missing); the cabin's model \(cabin ? "there" : "MISSING"); Phantom Liberty's rocket \(ship ? "there" : "MISSING"); host \(host ? "there" : "MISSING")";

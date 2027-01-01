@@ -120,7 +120,7 @@ public abstract class CPWild {
   public final static func Radius() -> Float = 6.0
   public final static func Pace() -> Float = 1.15
   public final static func Cars() -> array<ResRef> {
-    return [r"ncwe\\custom\\cp_xmas_loco_466364\\cp_xmas_loco_466364.mesh", r"ncwe\\custom\\cp_xmas_tender_28109d\\cp_xmas_tender_28109d.mesh", r"ncwe\\custom\\cp_xmas_car_gondola_4f86a2\\cp_xmas_car_gondola_4f86a2.mesh", r"ncwe\\custom\\cp_xmas_car_coach_cf797e\\cp_xmas_car_coach_cf797e.mesh", r"ncwe\\custom\\cp_xmas_car_caboose_c38ded\\cp_xmas_car_caboose_c38ded.mesh"];
+    return [r"ncwe\\custom\\cp_xmas_loco_e81c75\\cp_xmas_loco_e81c75.mesh", r"ncwe\\custom\\cp_xmas_tender_93a84f\\cp_xmas_tender_93a84f.mesh", r"ncwe\\custom\\cp_xmas_car_gondola_72d5a5\\cp_xmas_car_gondola_72d5a5.mesh", r"ncwe\\custom\\cp_xmas_car_coach_814542\\cp_xmas_car_coach_814542.mesh", r"ncwe\\custom\\cp_xmas_car_caboose_fc4805\\cp_xmas_car_caboose_fc4805.mesh"];
   }
   public final static func Lengths() -> array<Float> = [2.3, 1.2, 1.5, 1.5, 1.4]
   public final static func Strands() -> array<ResRef> {

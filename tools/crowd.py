@@ -7,6 +7,12 @@ import numpy as np
 W = palace('world') + '/'
 random.seed(77)
 geo = json.load(open(palace('generator', 'seat_geometry.json')))['seats']
+# where a sitter's pose is anchored on each seat: on the floor at the seat's front edge (the palace's data/r44_seats.json: measured over the
+# 20,795 seats the game's own people sit on). At the models' middles, as before, they sat inside the sofas' backs
+ON = json.load(open(palace('generator', 'data', 'r44_seats.json')))
+LAY = json.load(open(W + 'crystal_palace.layout.json'))
+BELTS = [(*(a + b for a, b in zip(w['a'], LAY['shift'])), w['d'][0], w['d'][1], w['length']) for w in LAY['r44']['walkways']['list']]
+geo['base\\environment\\decoration\\furniture\\shops\\cinema\\cinema_seat.mesh'] = {'front': [0.0, 1.0]}
 def qrot(q, v):
     x, y, z, w = q; vx, vy, vz = v
     tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
@@ -39,7 +45,9 @@ def hit(p, pad=0.0):
     d, a, b, c, h = d[near], AX[near], AY[near], AZ[near], H[near]
     return bool(np.any((np.abs((d * a).sum(1)) < h[:, 0] + pad) & (np.abs((d * b).sum(1)) < h[:, 1] + pad) & (np.abs((d * c).sum(1)) < h[:, 2] + (0 if pad else 0))))
 def room(x, y, z, rad=0.28):
-    """a body can stand here: a floor within 0.25 m under the feet, nothing in the body's way"""
+    """a body can stand here: a floor within 0.25 m under the feet, nothing in the body's way, not on a moving walkway or before its ends"""
+    for bx, by, bz, dx, dy, long in BELTS:
+        if abs(z - bz) < 3.0 and abs((x - bx) * dy - (y - by) * dx) < 1.9 and -2.5 < (x - bx) * dx + (y - by) * dy < long + 2.5: return False
     if not any(hit((x, y, z - dz)) for dz in (0.04, 0.12, 0.22)): return False
     for h in (0.35, 0.9, 1.5):
         if hit((x, y, z + h), rad): return False
@@ -51,7 +59,7 @@ A = {k: i for i, k in enumerate(CAST)}
 spots = []
 def add(kind, cast, x, y, z, yaw, why): spots.append((K[kind], A[cast], x, y, z, ((yaw + 180) % 360) - 180, why))
 # ---- seats
-RULES = [(r'^galleria casino slots stool', .07, 'STOOL', 'GUEST'), (r'^galleria casino table (chair|stool)', .11, 'CHAIR', 'GUEST'), (r'^cinema seat', .09, 'SOFA', 'GUEST'),
+RULES = [(r'^galleria casino slots stool', .07, 'STOOL', 'GUEST'), (r'^galleria casino table (chair|stool)', .11, 'CHAIR', 'GUEST'), (r'^cinema seat', .07, 'SOFA', 'GUEST'),
          (r'(casino (island|glass) bar|champagne bar|sportsbook|cloud nine bar|opera foyer bar|sky bar|pool bar|snow realm bar) (stool|chair)', .30, 'BARSTOOL', 'GUEST'), (r'refreshment bar stool', .22, 'BARSTOOL', 'GUEST'),
          (r'^(ramen|steakhouse|cafe|food hall) stool', .42, 'EAT', 'GUEST'), (r'lounge chair|cloud nine chair', .35, 'CHAIR', 'GUEST'),
          (r'^(?!PH|SR|room|suite|office|break).*sofa', .33, 'SOFA', 'GUEST'), (r'^lounger|spa lounger|snow realm lounger', .0, 'SOFA', 'GUEST'),
@@ -67,7 +75,13 @@ for n, path, p, q, s in objs:
                 if random.random() < share:
                     kk = 'CHAIR' if (kind == 'BARSTOOL' and 'chair' in n) or (kind == 'CHAIR' and 'stool' in n and False) else kind
                     if 'table stool' in n: kk = 'STOOL'
-                    add(kk, 'CLUB' if 'cloud nine' in n else cast, p[0], p[1], p[2], yaw, n)
+                    o = ON.get(path.split('\\')[-1])
+                    if o is None: raise SystemExit('no front edge known for %s (%s)' % (path, n))
+                    at_ = list(o['at']); random.shuffle(at_)
+                    # a sofa or a bench with room for more often has two people on it
+                    for a_ in at_[:2 if len(at_) > 1 and random.random() < .35 else 1]:
+                        v = qrot(q, (a_[0] * s[0], a_[1] * s[1], 0.0))
+                        add(kk, 'CLUB' if 'cloud nine' in n else cast, p[0] + v[0], p[1] + v[1], p[2], yaw, n)
                 break
     if re.search(r'(bar counter|ramen counter|steakhouse counter|cafe counter|cashier counter|cash cage counter|concierge desk|host desk|gun stall \d+ counter|range counter|^reception desk|resort desk|lobby reception desk|hotel reception desk)', n):
         counters.append((n, p, q))

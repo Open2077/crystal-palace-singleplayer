@@ -22,6 +22,9 @@ public abstract class CPConfig {
   // the test build: the self-test at the desk, F6 to get there
   public final static func TestBuild() -> Bool = true
 
+  // the makers' test kit: a while after a save is loaded the self-test starts by itself, and the game quits when it is done
+  public final static func AutoTest() -> Bool = false
+
   // ... and how near they are brought in (metres)
   public final static func PeopleRange() -> Float = 45.0
 }

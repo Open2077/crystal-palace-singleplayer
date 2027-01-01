@@ -51,6 +51,8 @@ for check in ('flight_check.py', 'traffic_check.py', 'machines_check.py', 'rules
 # the scripts themselves, run outside the game (a few minutes)
 for game in ('jack', 'wheel', 'punto', 'dice', 'holdem', 'pool'): run('games_check.py', game)
 run('rest_check.py')
+run('walkways_check.py')
+run('selftest_check.py')
 fonts = os.environ.get('RAJDHANI', os.path.join(HERE, 'fonts'))
 if os.path.isfile(os.path.join(fonts, 'r500.ttf')):
     run('screen_check.py')

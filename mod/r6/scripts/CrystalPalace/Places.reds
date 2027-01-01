@@ -7,7 +7,7 @@ public class CPPlaces extends IScriptable {
   private let m_scan: Int32;          // how far the look through all of them has come (some at every beat)
   private let m_next: array<Int32>;
   private let m_at: Int32;            // the place within reach; -1 none, -2 Orbital Air's desk, -3 the transfer at NCX's gate, -4 in the terminal,
-                                      // -5 a seat of the opera's
+                                      // -5 a seat of the opera's, -6 a sofa, an armchair, a cinema seat
   private let m_seat: CPSeat;
   private let m_restUntil: Float;     // a rest (bed, sauna) in progress until then
   private let m_rest: Int32;          // 0 none, 1 going to sleep, 2 asleep, 3 waking
@@ -85,6 +85,11 @@ public class CPPlaces extends IScriptable {
         let more = this.sys.Cameras().Offer(at);
         if more > 0 { best = -100 - more; }
       }
+      // nothing else to do here: a seat, if there is one
+      if best == -1 && !this.sys.Walkways().Riding() {
+        this.m_seat = this.sys.CouchesData().Nearest(at, 1.5, this.sys.People());
+        if this.m_seat.ok { best = -6; }
+      }
     } else {
       let desk = CPPlaces.Desk();
       let gate = CPPlaces.Gate();
@@ -101,8 +106,8 @@ public class CPPlaces extends IScriptable {
       this.sys.Screen().PromptOff();
       return;
     }
-    if best == -5 {
-      this.sys.Screen().Prompt("F", "Take your seat");
+    if best == -5 || best == -6 {
+      this.sys.Screen().Prompt("F", best == -5 ? "Take your seat" : "Sit down");
       return;
     }
     if best < -100 {
@@ -212,7 +217,7 @@ public class CPPlaces extends IScriptable {
       this.sys.Transfer(CPPlaces.Gate(), 270.0, "NCX Spaceport, the gate");
       return;
     }
-    if i == -5 {
+    if i == -5 || i == -6 {
       this.sys.Sit().Down(this.m_seat.at, this.m_seat.yaw, false);
       return;
     }
