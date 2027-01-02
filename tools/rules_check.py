@@ -2,19 +2,10 @@
 from paths import palace, script
 import random
 from lupa import lua54
-from reds2py import load
-D = script('')
+from redsrun import Reds
 P = palace('resources', 'crystal_palace_games', 'shared') + '/'
-import os, tempfile
-part = os.path.join(tempfile.mkdtemp(), 'R.reds')                     # (whole numbers all of it: Python's // is the game's /)
-import re
-open(part, 'w').write(re.sub(r'//[^\n]*', '', open(D + 'Rules.reds').read()).replace(' / ', ' // '))
-import reds2py
-reds2py_convert = reds2py.convert
-reds2py.convert = lambda t: reds2py_convert(t.replace(' // ', ' @@ ')).replace('@@', '//')
-E = load(part); E['ArraySize'] = len; E['ArrayPush'] = lambda a, x: a.append(x)
-import builtins
-R = E['CPRules']; L = lua54.LuaRuntime(unpack_returned_tuples=True); L.execute(open(P + 'rules.lua', encoding='utf-8').read()); Q = L.eval('CasinoRules')
+rules = Reds([script('Rules.reds')], {})
+R = rules.env['CPRules']; L = lua54.LuaRuntime(unpack_returned_tuples=True); L.execute(open(P + 'rules.lua', encoding='utf-8').read()); Q = L.eval('CasinoRules')
 random.seed(9); RK = 'A23456789TJQK'; SU = 'SHDC'; n = 0
 def lua(c): return RK[c % 13] + SU[c // 13]
 def T(xs): return L.table_from(xs)

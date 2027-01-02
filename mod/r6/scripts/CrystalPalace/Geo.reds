@@ -47,6 +47,13 @@ public abstract class CPGeo {
     return q;
   }
 
+  public final static func V2(x: Float, y: Float) -> Vector2 {
+    let q: Vector2;
+    q.X = x;
+    q.Y = y;
+    return q;
+  }
+
   public final static func Clamp01(x: Float) -> Float {
     return MaxF(0.0, MinF(1.0, x));
   }

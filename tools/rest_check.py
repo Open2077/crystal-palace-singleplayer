@@ -82,6 +82,8 @@ class Sys_:
     def Hold(s, on): s.held = on
     def Travel(s): return Flo()
     def Hop(s, to): s.at = to
+    hid = False
+    def Unseen(s, on): assert on != s.hid, 'out of the picture twice'; s.hid = on
     def RidingOn(s): return -1
 class CPS:
     @staticmethod
@@ -187,18 +189,22 @@ if os.path.exists(PAL):
     t = open(PAL, encoding='utf-8').read(); a = t.index('NC.WALK = '); b = t.index('--- r42: the riders seen in the car'); L = lua54.LuaRuntime(unpack_returned_tuples=True); L.execute('NC = {}\n' + t[a:b])
     for i in range(20000):
         x, y = random.uniform(-3, 3), random.uniform(-10, 9); p = E['CPTrain'].Within(x, y); q = L.globals().NC.walkClamp(x, y); assert abs((p.X - x) ** 2 + (p.Y - y) ** 2 - (q[0] - x) ** 2 - (q[1] - y) ** 2) < 1e-9, (x, y, p.X, p.Y, q)
-rides = 0; far = 0.0; most = 0
+rides = 0; far = 0.0; most = 0; hop = away = 0.0; hops = 0
 for r in range(40):
     f = random.randrange(len(S.rails.stations)); to = random.choice([i for i, q in enumerate(S.rails.stations) if q.line == S.rails.stations[f].line and i != f]); S.scr.route = []
     S.scr.Route = lambda names, part: S.scr.route.append((len(names), part))
     assert T_.Begin(f, to); n = len(T_.m_stops); most = max(most, n); assert T_.m_stops[0] == f and T_.m_stops[-1] == to and list(T_.m_marks) == sorted(T_.m_marks) and 2 <= n <= 9, (list(T_.m_stops), list(T_.m_marks))
     for k in range(200000):
-        S.now += 1 / 30; T_.Step(1 / 30)
+        was, riding = S.pl.at, T_.Riding(); S.now += 1 / 30; T_.Step(1 / 30)
         if not T_.Busy(): break
+        if riding and T_.Riding():
+            assert S.hid, 'V stands on the platform the train goes by'
+            # V's own body goes along beside the cars, in short steps: a long one and the game stops the ride with its loading screen
+            b = S.pl.at; c = S.rails.At(T_.m_line, T_.Along(T_.m_t)); d = math.dist((b.X, b.Y, b.Z), (was.X, was.Y, was.Z)); hop, hops = max(hop, d), hops + (d > 0.5); away = max(away, math.dist((b.X, b.Y, b.Z), (c.X, c.Y, c.Z)))
         if T_.Riding() and k % 20 == 0:
             T_.Hand(K(random.choice('WASDG')), random.random() < 0.7); T_.Look(random.uniform(-200, 200), random.uniform(-30, 30))
             if T_.m_stand: far = max(far, abs(T_.m_walkY + 2.86)); assert abs(T_.m_walkX) <= 1.7001 and -8.52 < T_.m_walkY < 7.42
-    assert not T_.Busy() and S.at == to and not any('CrystalPalace.Car0' in e.spec.tags for e in ses.e.values()); rides += 1
+    assert not T_.Busy() and not S.hid and S.at == to and not any('CrystalPalace.Car0' in e.spec.tags for e in ses.e.values()); rides += 1
     ps = [p for _, p in S.scr.route]; assert ps[0] < 0.05 and ps[-1] > 0.99 and all(b >= a - 1e-6 for a, b in zip(ps, ps[1:])), (ps[0], ps[-1])
-print('NCART: %d rides, at most %d stops on the way, %.1f m walked from the seat' % (rides, most, far))
+print('NCART: %d rides, at most %d stops on the way, %.1f m walked from the seat; the body went along in %d steps of at most %.1f m, never more than %.1f m from the cars' % (rides, most, far, hops, hop, away)); assert hop < 28 and away < 45 and hops > 40 * 5
 print('REST OK')

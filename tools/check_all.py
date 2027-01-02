@@ -1,6 +1,6 @@
 """The checks that need no game. The data: every place aboard, every number whole. And, with the station's own project beside this
 repository, the mod's code against the multiplayer version's: the rocket's way, NCART's timetable, the slot machines, the tables."""
-import os, re, subprocess, sys
+import os, re, subprocess, sys, tempfile
 from paths import HERE, PALACE, SCRIPTS
 bad = 0
 
@@ -43,13 +43,14 @@ def branches():
 
 data()
 branches()
-for check in ('flight_check.py', 'traffic_check.py', 'machines_check.py', 'rules_check.py', 'games_check.py score'):
+for check in ('flight_check.py', 'ship_check.py', 'traffic_check.py', 'machines_check.py', 'rules_check.py', 'games_check.py score', 'games_check.py twin', 'vanta_check.py'):
     if os.path.isdir(PALACE):
         run(*check.split())
     else:
         print('SKIP  ' + check + ': ' + PALACE + ' is not there')
-# the scripts themselves, run outside the game (a few minutes)
-for game in ('jack', 'wheel', 'punto', 'dice', 'holdem', 'pool'): run('games_check.py', game)
+# the scripts themselves, run outside the game (a few minutes); what stands in the picture at the tables goes to screen_check.py
+os.environ['CP_SCENES'] = os.path.join(tempfile.mkdtemp(), 'scenes.jsonl')
+for game in ('jack', 'wheel', 'punto', 'dice', 'holdem', 'pool', 'slots', 'screens', 'selftest'): run('games_check.py', game)
 run('rest_check.py')
 run('walkways_check.py')
 run('selftest_check.py')

@@ -395,6 +395,7 @@ public class CPStudio extends IScriptable {
       this.m_lookUp = 0.0;
       this.sys.Root(true);
       this.Eye(true);
+      this.Stand();                           // (a camera shifted in a thing that stands still looks out of Night City: Eye.reds)
     }
     CPLog("studio", s"\(this.m_state == 1 ? "down" : "up")\(inside ? ", V rides in it" : "") from \(CPV(at))");
     this.sys.Wake();
@@ -412,6 +413,18 @@ public class CPStudio extends IScriptable {
       this.m_eye.Activate(0.15, false);
     } else {
       this.m_eye.Deactivate(0.15, false);
+    }
+  }
+
+  /// all of it where it is now (and with it the camera that is a part of it)
+  private final func Stand() {
+    let e = GameInstance.GetStaticEntitySystem().GetEntity(this.m_id);
+    if IsDefined(e) && e.IsAttached() {
+      let o = CPStudioData.Place();
+      let t: WorldTransform;
+      WorldTransform.SetPosition(t, CPGeo.V(o.X, o.Y, o.Z + this.Off(), 1.0));
+      WorldTransform.SetOrientation(t, CPGeo.Turn(CPStudioData.Yaw(), 0.0, 0.0));
+      e.SetWorldTransform(t);
     }
   }
 
@@ -488,17 +501,10 @@ public class CPStudio extends IScriptable {
     this.m_t += this.m_dt;
     let over = this.m_t >= CPStudio.Ride();
     if over { this.m_state = this.m_state == 1 ? 2 : 0; }
-    let e = GameInstance.GetStaticEntitySystem().GetEntity(this.m_id);
-    if IsDefined(e) && e.IsAttached() {
-      let o = CPStudioData.Place();
-      let t: WorldTransform;
-      WorldTransform.SetPosition(t, CPGeo.V(o.X, o.Y, o.Z + this.Off(), 1.0));
-      WorldTransform.SetOrientation(t, CPGeo.Turn(CPStudioData.Yaw(), 0.0, 0.0));
-      e.SetWorldTransform(t);
-    }
     if this.m_ride && IsDefined(this.m_eye) {
       this.m_eye.SetLocalOrientation(CPGeo.Turn(this.m_lookYaw, this.m_lookUp, 0.0));
     }
+    this.Stand();
     if over {
       let v = this.sys.Player();
       GameObject.StopSoundEvent(v, n"dev_elevator_01_start");

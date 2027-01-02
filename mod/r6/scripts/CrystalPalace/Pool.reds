@@ -177,7 +177,8 @@ public class CPShot extends IScriptable {
       if !this.Go() { return true; }
       k += 1;
     }
-    return this.t > 40.0;
+    if this.steps > 20000 { CPLog("pool", s"a shot without an end: stopped after \(this.steps) steps at \(CPF(this.t, 2)) s"); }
+    return this.t > 40.0 || this.steps > 20000;
   }
 
   private final func Go() -> Bool {
@@ -386,7 +387,9 @@ public class CPShot extends IScriptable {
     let s = cue.Speed();
     let cx = s > 0.0 ? cue.vx / s : 0.0;
     let cy = s > 0.0 ? cue.vy / s : 0.0;
-    let k = 0.975 * g;
+    // (balls that lie against each other in the rack push back and forth: a push too weak to see ends it, and they part a hair -- a
+    // dead straight break would never come to an end otherwise)
+    let k = g < 0.002 ? 0.5 * g + 0.0005 : 0.975 * g;
     a.vx -= k * nx;
     a.vy -= k * ny;
     b.vx += k * nx;
@@ -422,7 +425,7 @@ public class CPShot extends IScriptable {
   }
 }
 
-public class CPPool extends IScriptable {
+public class CPPool extends CPSeated {
   public let sys: wref<CPSystem>;
   private let m_open: Bool;
   private let m_balls: array<ref<CPBall>>;
@@ -445,7 +448,16 @@ public class CPPool extends IScriptable {
   private let m_lost: Int32;
   private let m_racks: Int32;
   private let m_shots: Int32;
-  private let m_drawn: Bool;
+  private let m_ok: Bool;               // the cue ball in V's hand may lie where it is
+  private let m_pull: Bool;             // the cue is drawn back: from there, with that power before
+  private let m_pullX: Float;
+  private let m_pullY: Float;
+  private let m_was: Float;
+  private let m_fixed: Bool;            // a hair's breadth set with the keys holds until the mouse really goes somewhere
+  private let m_fixX: Float;
+  private let m_fixY: Float;
+  private let m_line: array<ref<CPItem>>;  // the lit way of the cue ball on the cloth: 80 80 80 40 20 10 5, its ring, the way of the ball it meets
+  private let m_lineAt: Float;          // for the aim it was drawn for
 
   public final func Open() -> Bool = this.m_open
 
@@ -528,7 +540,7 @@ public class CPPool extends IScriptable {
     this.m_spin = 0.0;
     this.m_shots = 0;
     this.m_turn = this.m_house && this.m_racks % 2 == 0 ? 1 : 0;
-    this.m_word = this.m_turn == 0 ? "The break: place the cue ball behind the line, then shoot." : "The house breaks.";
+    this.Tell(this.m_turn == 0 ? "Yours: put the cue ball down behind the line and break." : "The house breaks.");
     this.Lie();
     this.Next();
   }
@@ -545,6 +557,9 @@ public class CPPool extends IScriptable {
   }
 
   public final func Show(house: Bool) {
+    if this.m_open {
+      return;
+    }
     let v = this.sys.Player().GetWorldPosition();
     let k = this.sys.Felt().Nearest(v, 6, 6, 3.4);
     if k < 0 {
@@ -557,6 +572,8 @@ public class CPPool extends IScriptable {
     this.m_racks = 0;
     this.sys.Root(true);
     this.sys.Felt().Sit(k, v);
+    ArrayClear(this.m_line);
+    this.sys.Palm().Sit(this);
     this.NewRack();
     this.sys.Wake();
     CPLog("pool", s"a cue taken up at table \(k)\(house ? ", against the house" : ", alone")");
@@ -568,8 +585,9 @@ public class CPPool extends IScriptable {
     }
     this.m_open = false;
     this.m_shot = null;
-    this.sys.Screen().Aim(false, false);
-    this.sys.Screen().MenuOff();
+    this.m_pull = false;
+    ArrayClear(this.m_line);
+    this.sys.Palm().Rise();
     this.sys.Felt().Rise();
     this.sys.Root(false);
     CPLog("pool", s"the cue put down: \(this.m_racks) racks, \(this.m_wins) won, \(this.m_lost) lost");
@@ -593,8 +611,15 @@ public class CPPool extends IScriptable {
     this.m_since = this.sys.Now();
     this.m_phase = this.m_turn == 0 ? 0 : 4;
     this.m_spin = 0.0;
-    if this.m_turn == 0 && !this.m_break { this.m_power = 0.45; }
-    this.Draw();
+    this.m_pull = false;
+    this.m_fixed = false;
+    this.m_lineAt = -99.0;
+    if this.m_turn == 0 {
+      this.m_power = this.m_break ? 0.75 : 0.45;
+      if this.m_hand { this.Hold(this.m_balls[0].x, this.m_balls[0].y); }
+      this.sys.Palm().Sound(1);
+    }
+    this.sys.Palm().Dirty();
   }
 
   /// may the cue ball lie here?
@@ -610,81 +635,175 @@ public class CPPool extends IScriptable {
     return true;
   }
 
-  // ------------------------------------------------------------------ V's hands
-  private final func Side() -> Float = this.sys.Felt().Seat() == 0 ? 1.0 : -1.0
+  private final func Tell(text: String, opt style: Int32, opt seconds: Float) {
+    this.m_word = text;
+    this.sys.Palm().Say(text, style, seconds);
+  }
 
-  public final func Look(dx: Float, dy: Float) {
-    if !this.m_open || this.m_phase != 0 {
-      return;
-    }
+  // ------------------------------------------------------------------ V's hand (Palm.reds)
+  private final func Mine() -> Bool = this.m_phase == 0 && this.m_turn == 0
+
+  /// the cue ball in the hand, over x, y: inside the cushions, behind the line for the break
+  private final func Hold(x: Float, y: Float) {
     let b = this.m_balls[0];
-    if this.m_hand {
-      let x = ClampF(b.x + dx * 0.0011 * this.Side(), -1.35, this.m_kitchen ? -0.70 : 1.35);
-      let y = ClampF(b.y + dy * 0.0011 * this.Side(), -0.63, 0.63);
-      if this.Free(x, y) {
-        b.x = x;
-        b.y = y;
-        b.on = true;
-      }
-      return;
-    }
-    // the mouse swings the cue: finer the slower it moves
-    let step = dx * (AbsF(dx) < 4.0 ? 0.0007 : 0.0016);
-    this.m_angle -= step;
+    let wide = CPShot.XL() - CPShot.R() - 0.003;
+    let deep = CPShot.YL() - CPShot.R() - 0.003;
+    b.x = ClampF(x, -wide, this.m_kitchen ? -0.6951 : wide);
+    b.y = ClampF(y, -deep, deep);
+    b.on = true;
+    this.m_ok = this.Free(b.x, b.y);
   }
 
-  public final func Key(k: EInputKey) {
-    switch k {
-      case EInputKey.IK_C:
-      case EInputKey.IK_Backspace:
-      case EInputKey.IK_Pad_B_CIRCLE: this.Close(); return;
-      case EInputKey.IK_V:
-      case EInputKey.IK_Pad_Y_TRIANGLE: this.sys.Felt().NextView(); return;
-    }
-    if this.m_phase != 0 {
+  /// the hand goes over the cloth: the cue ball in it, the cue drawn back, or the aim
+  public func Over(x: Float, y: Float) -> Void {
+    if !this.Mine() {
       return;
     }
-    switch k {
-      case EInputKey.IK_W:
-      case EInputKey.IK_Up:
-      case EInputKey.IK_MouseWheelUp:
-      case EInputKey.IK_Pad_DigitUp: this.m_power = MinF(1.0, this.m_power + 0.05); break;
-      case EInputKey.IK_S:
-      case EInputKey.IK_Down:
-      case EInputKey.IK_MouseWheelDown:
-      case EInputKey.IK_Pad_DigitDown: this.m_power = MaxF(0.05, this.m_power - 0.05); break;
-      case EInputKey.IK_A:
-      case EInputKey.IK_Left:
-      case EInputKey.IK_Pad_DigitLeft: this.m_angle += 0.004; break;
-      case EInputKey.IK_D:
-      case EInputKey.IK_Right:
-      case EInputKey.IK_Pad_DigitRight: this.m_angle -= 0.004; break;
-      case EInputKey.IK_Z: this.m_spin = MaxF(-1.0, this.m_spin - 0.2); break;
-      case EInputKey.IK_X: this.m_spin = MinF(1.0, this.m_spin + 0.2); break;
-      case EInputKey.IK_R: if !this.m_house { this.NewRack(); } return;
-      case EInputKey.IK_F:
-      case EInputKey.IK_Enter:
-      case EInputKey.IK_Space:
-      case EInputKey.IK_LeftMouse:
-      case EInputKey.IK_Pad_A_CROSS:
-      case EInputKey.IK_Pad_X_SQUARE: this.Click(); return;
-    }
-    this.Draw();
-  }
-
-  private final func Click() {
     if this.m_hand {
-      if !this.m_balls[0].on {
+      this.Hold(x, y);
+      return;
+    }
+    if this.m_pull {
+      // drawn back along the cue: half a metre of it is the whole stroke
+      let back = -((x - this.m_pullX) * CosF(this.m_angle) + (y - this.m_pullY) * SinF(this.m_angle));
+      this.m_power = ClampF(back / 0.45, 0.02, 1.0);
+      this.sys.Palm().Dirty();
+      return;
+    }
+    if this.m_fixed {
+      if CPGeo.Dist2D(x, y, this.m_fixX, this.m_fixY) < 0.05 {
         return;
       }
-      this.m_hand = false;
-      this.m_word = "Aim with the mouse, W and S for the power, then shoot.";
-      // (the cue points at the nearest ball to begin with)
-      this.m_angle = this.Towards(this.Nearest());
-      this.Draw();
+      this.m_fixed = false;
+    }
+    let b = this.m_balls[0];
+    if CPGeo.Dist2D(x, y, b.x, b.y) > 0.03 { this.m_angle = CPGeo.Rad(CPGeo.Atan2(y - b.y, x - b.x)); }
+    this.m_fixX = x;
+    this.m_fixY = y;
+  }
+
+  /// the button goes down on the cloth and comes up: the cue ball is put down; or the cue is drawn back and let go
+  public func Grip(down: Bool, x: Float, y: Float) -> Void {
+    if !this.Mine() {
+      this.m_pull = false;
       return;
     }
-    this.Shoot();
+    if this.m_hand {
+      if down {
+        if !this.m_ok {
+          this.Tell("The cue ball cannot lie there.", 2, 2.0);
+          return;
+        }
+        this.m_hand = false;
+        this.m_fixed = false;
+        this.Tell("");
+        this.sys.Palm().Sound(0);
+      }
+      return;
+    }
+    if down {
+      this.m_pull = true;
+      this.m_pullX = x;
+      this.m_pullY = y;
+      this.m_was = this.m_power;
+      this.m_power = 0.02;
+      return;
+    }
+    if this.m_pull {
+      this.m_pull = false;
+      if this.m_power > 0.045 { this.Shoot(); } else { this.m_power = 0.45; }
+    }
+  }
+
+  /// the right button: the cue forward again, no stroke
+  public func Back(box: Int32) -> Void {
+    if this.m_pull {
+      this.m_pull = false;
+      this.m_power = this.m_was;
+    }
+  }
+
+  /// the wheel: the cue's tip above the ball's middle (it follows) or under it (it comes back)
+  public func Wheel(up: Int32) -> Bool {
+    if this.Mine() {
+      this.m_spin = ClampF(0.1 * Cast<Float>(RoundF(10.0 * this.m_spin) + 2 * up), -1.0, 1.0);
+      this.Tell(this.m_spin > 0.05 ? s"Follow, \(RoundF(this.m_spin * 100.0))%" : (this.m_spin < -0.05 ? s"Draw, \(RoundF(-this.m_spin * 100.0))%" : "The middle of the ball"), 0, 1.5);
+    }
+    return true;
+  }
+
+  public func Hot(k: EInputKey) -> Bool {
+    if !this.Mine() {
+      return false;
+    }
+    switch k {
+      case EInputKey.IK_Space:
+        if this.m_hand { this.Tell("Put the cue ball down first.", 2, 2.5); } else { this.Shoot(); }
+        return true;
+      case EInputKey.IK_A:
+      case EInputKey.IK_Left:
+      case EInputKey.IK_Pad_DigitLeft: this.Hair(1.0); return true;
+      case EInputKey.IK_D:
+      case EInputKey.IK_Right:
+      case EInputKey.IK_Pad_DigitRight: this.Hair(-1.0); return true;
+      case EInputKey.IK_W:
+      case EInputKey.IK_Up:
+      case EInputKey.IK_Pad_DigitUp: this.Stroke(0.05); return true;
+      case EInputKey.IK_S:
+      case EInputKey.IK_Down:
+      case EInputKey.IK_Pad_DigitDown: this.Stroke(-0.05); return true;
+      case EInputKey.IK_X: this.Wheel(1); return true;
+      case EInputKey.IK_Z: this.Wheel(-1); return true;
+      case EInputKey.IK_R: return this.sys.Palm().PressAct(1);
+    }
+    return false;
+  }
+
+  private final func Hair(way: Float) {
+    this.m_angle += way * 0.0026;
+    this.m_fixed = true;
+  }
+
+  private final func Stroke(by: Float) {
+    this.m_power = ClampF(this.m_power + by, 0.05, 1.0);
+    this.Tell(s"The stroke: \(RoundF(this.m_power * 100.0))%", 0, 1.5);
+  }
+
+  /// the plates: 1 a new rack (alone), 2 the game given up (against the house)
+  public func Moves() -> array<Int32> {
+    return [this.Mine() && !this.m_pull ? (this.m_house ? 220 : 119) : -1];
+  }
+
+  public func Press(act: Int32) -> Void {
+    if act == 1 {
+      this.NewRack();
+      return;
+    }
+    if this.sys.Palm().Sure(3, "Once more to give this game up.") { this.Ends(false, "The game goes to the house."); }
+  }
+
+  public func Help() -> String {
+    return "Point to aim. Hold the button, draw the cue back, let go: the stroke     Wheel: the tip up (follow) or down (draw)     A / D: a hair's breadth     V: the view";
+  }
+
+  public func Quit() -> Void {
+    this.Close();
+  }
+
+  public func Words() -> Void {
+    let p = this.sys.Palm();
+    let q = CPFelts.Billiard();
+    let side = this.sys.Felt().Seat() == 0 ? -1.0 : 1.0;
+    if this.m_pull { p.Word(this.m_balls[0].x, this.m_balls[0].y, q[0] + 0.10, s"\(RoundF(this.m_power * 100.0))%", 2, 0, true); }
+    let who = 0;
+    while who < (this.m_house ? 2 : 1) {
+      let g = who == 0 ? this.m_mine : this.m_theirs;
+      let left = g > 0 ? this.Left(g) : 0;
+      let t = s"\(who == 0 ? "You" : "The house")\(g > 0 ? s", \(CPPool.GroupName(g)), \(left > 0 ? IntToString(left) + " left" : "the 8")" : "")\(this.m_wins + this.m_lost > 0 ? "   " + IntToString(who == 0 ? this.m_wins : this.m_lost) : "")";
+      let at = who == 0 ? side : -side;
+      p.Word(0.95 * at, 0.80 * at, q[0] + 0.05, t, this.m_turn == who && (this.m_phase == 0 || this.m_phase == 4) ? 2 : 1);
+      who += 1;
+    }
   }
 
   private final func Nearest() -> Int32 {
@@ -716,8 +835,9 @@ public class CPPool extends IScriptable {
     this.m_phase = 1;
     this.m_since = this.sys.Now();
     this.m_shots += 1;
-    this.m_word = this.m_turn == 0 ? "..." : "The house shoots.";
-    this.sys.Screen().Aim(false, false);
+    this.Tell(this.m_turn == 0 ? "" : "The house shoots.");
+    this.Lines(false);
+    this.sys.Palm().Dirty();
     this.sys.Wake();
   }
 
@@ -836,7 +956,7 @@ public class CPPool extends IScriptable {
         while !this.Spot(8) { this.m_balls[8].x += 0.01; }
       } else {
         let won = cleared && Equals(foul, "");
-        this.Over(me ? won : !won, me ? (won ? "The 8 is down. You win!" : (cleared ? "The 8 is down, but with a foul: you lose." : "The 8 went down too early: you lose."))
+        this.Ends(me ? won : !won, me ? (won ? "The 8 is down. You win!" : (cleared ? "The 8 is down, but with a foul: you lose." : "The 8 went down too early: you lose."))
                                      : (won ? "The house sinks the 8 and wins." : "The house sinks the 8 too early: you win!"));
         return;
       }
@@ -864,7 +984,7 @@ public class CPPool extends IScriptable {
     this.m_break = false;
     this.m_kitchen = false;
     if NotEquals(foul, "") {
-      this.m_word = s"Foul: \(foul). \(this.m_house ? (me ? "Ball in hand for the house." : "Ball in hand: place the cue ball.") : "Ball in hand: place the cue ball.")";
+      this.Tell(s"Foul: \(foul). \(this.m_house && me ? "Ball in hand for the house." : "Ball in hand: put the cue ball down.")", 2);
       this.m_hand = true;
       this.m_turn = this.m_house ? 1 - this.m_turn : 0;
       if scratch {
@@ -881,10 +1001,10 @@ public class CPPool extends IScriptable {
     } else {
       this.m_hand = false;
       if keep {
-        this.m_word = me ? (was ? "Down on the break. Shoot again." : "Down it goes. Shoot again.") : "The house keeps the table.";
+        this.Tell(me ? (was ? "Down on the break. Shoot again." : "Down it goes. Shoot again.") : "The house keeps the table.");
       } else {
         this.m_turn = this.m_house ? 1 - this.m_turn : 0;
-        this.m_word = this.m_turn == 0 ? (this.m_house ? "Your turn." : "Nothing down. Your turn again.") : "The house's turn.";
+        this.Tell(this.m_turn == 0 ? (this.m_house ? "Your turn." : "Nothing down. Your turn again.") : "The house's turn.");
       }
     }
     // alone, one group after the other: when the first is cleared the 8 is next
@@ -902,44 +1022,21 @@ public class CPPool extends IScriptable {
     return true;
   }
 
-  private final func Over(won: Bool, word: String) {
+  private final func Ends(won: Bool, word: String) {
     if won {
       this.m_wins += 1;
-      GameObject.PlaySoundEvent(this.sys.Player(), n"ui_menu_item_bought");
+      this.sys.Palm().Sound(2);
     } else {
       this.m_lost += 1;
     }
-    this.m_word = word;
+    this.Tell(word, won ? 1 : 2);
     this.m_phase = 3;
     this.m_since = this.sys.Now();
+    this.Lines(false);
+    this.sys.Felt().Cue(false, 0.0, 0.0, 0.0, 0.0);
     this.Lie();
-    this.Draw();
+    this.sys.Palm().Dirty();
     CPLog("pool", s"\(word) \(this.m_wins) - \(this.m_lost)");
-  }
-
-  // ------------------------------------------------------------------ on the screen
-  private final func Draw() {
-    if !this.m_open {
-      return;
-    }
-    let none: array<String>;
-    let lines: array<String>;
-    let rights: array<String>;
-    ArrayPush(lines, s"You:   \(CPPool.GroupName(this.m_mine))");
-    ArrayPush(rights, this.m_mine > 0 ? (this.Left(this.m_mine) > 0 ? s"\(this.Left(this.m_mine)) left" : "the 8") : "");
-    if this.m_house {
-      ArrayPush(lines, s"The house:   \(CPPool.GroupName(this.m_theirs))");
-      ArrayPush(rights, this.m_theirs > 0 ? (this.Left(this.m_theirs) > 0 ? s"\(this.Left(this.m_theirs)) left" : "the 8") : "");
-      ArrayPush(lines, "Games");
-      ArrayPush(rights, s"\(this.m_wins) - \(this.m_lost)");
-    }
-    ArrayPush(lines, "Power");
-    ArrayPush(rights, s"\(RoundF(this.m_power * 100.0)) %   \(CPF(0.25 + 8.35 * this.m_power * this.m_power, 1)) m/s");
-    ArrayPush(lines, "Spin");
-    ArrayPush(rights, AbsF(this.m_spin) < 0.05 ? "none" : (this.m_spin > 0.0 ? s"follow \(RoundF(this.m_spin * 100.0)) %" : s"draw \(RoundF(-this.m_spin * 100.0)) %"));
-    this.sys.Screen().Side("POOL  (8-BALL)", this.m_word, none, lines, rights, -1, this.m_hand
-      ? "MOUSE  move the cue ball      F or CLICK  put it down      V  view      C  leave"
-      : (this.m_house ? "MOUSE  aim    W / S  power    Z / X  spin    F or CLICK  shoot    V  view    C  leave" : "MOUSE  aim    W / S  power    Z / X  spin    F or CLICK  shoot    V  view    R  rack    C  leave"));
   }
 
   // ------------------------------------------------------------------ a frame
@@ -952,10 +1049,11 @@ public class CPPool extends IScriptable {
     let zb = q[0] + q[1];
     if this.m_phase == 0 || this.m_phase == 4 {
       let b = this.m_balls[0];
-      this.sys.Felt().Ball(0, b.x, b.y, b.on ? zb : q[0] - 0.35);
+      // (in the hand: a little over the cloth, higher where it may not lie)
+      this.sys.Felt().Ball(0, b.x, b.y, b.on ? zb + (this.m_hand && this.m_phase == 0 ? (this.m_ok ? 0.03 : 0.075) : 0.0) : q[0] - 0.35);
       let show = b.on && !this.m_hand;
       let back = CPShot.R() + 0.08 + 0.22 * this.m_power;
-      this.sys.Felt().Cue(show, b.x - CosF(this.m_angle) * back, b.y - SinF(this.m_angle) * back, zb + 0.004, 57.2957795 * this.m_angle);
+      this.sys.Felt().Cue(show, b.x - CosF(this.m_angle) * back, b.y - SinF(this.m_angle) * back, zb + 0.004 + 0.011 * this.m_spin, 57.2957795 * this.m_angle);
       if this.m_phase == 0 { this.Line(show); }
       if this.m_phase == 4 && now - this.m_since > 1.6 { this.Think(); }
       return;
@@ -965,7 +1063,7 @@ public class CPPool extends IScriptable {
         this.m_phase = 2;
         this.m_shown = 0.0;
         this.sys.Felt().Cue(false, 0.0, 0.0, zb, 0.0);
-        GameObject.PlaySoundEvent(this.sys.Player(), n"ui_menu_onpress");
+        this.sys.Palm().Sound(0);
       }
       return;
     }
@@ -986,12 +1084,30 @@ public class CPPool extends IScriptable {
     if this.m_phase == 3 && now - this.m_since > 5.0 { this.NewRack(); }
   }
 
-  /// the way of the cue ball on the screen, where it meets the first ball or the cushion, and that ball's way on
+  /// the lit pieces on the cloth, or away with them
+  private final func Lines(on: Bool) {
+    let i = 0;
+    while !on && i < ArraySize(this.m_line) {
+      this.sys.Felt().Put(this.m_line[i], 0.0, 0.0, -4.0, 0.0, 0.0);
+      i += 1;
+    }
+    if !on { this.m_lineAt = -99.0; }
+  }
+
+  /// the way of the cue ball in light on the cloth, a ring where it meets the first ball or the cushion, and that ball's way on
   private final func Line(on: Bool) {
-    let s = this.sys.Screen();
+    let f = this.sys.Felt();
     if !on {
-      s.Aim(false, false);
+      if this.m_lineAt > -90.0 { this.Lines(false); }
       return;
+    }
+    if this.m_lineAt == this.m_angle {
+      return;
+    }
+    this.m_lineAt = this.m_angle;
+    while ArraySize(this.m_line) < 9 {
+      let k = ArraySize(this.m_line);
+      ArrayPush(this.m_line, f.Own(k == 7 ? CPModels.AimRing() : CPModels.Aim(k < 3 ? 0 : (k < 7 ? k - 2 : 1)), 0.0, 0.0, -4.0, 0.0, 0.0));
     }
     let b = this.m_balls[0];
     let dx = CosF(this.m_angle);
@@ -1028,18 +1144,32 @@ public class CPPool extends IScriptable {
       bt = tc;
     }
     let q = CPFelts.Billiard();
-    let z = q[0] + q[1];
-    let t = this.sys.Felt().Place();
+    let z = q[0] + 0.0016;
     let gx = b.x + dx * bt;
     let gy = b.y + dy * bt;
-    s.AimLine(CPFelt.Out(t, b.x + dx * 0.035, b.y + dy * 0.035, z), CPFelt.Out(t, gx, gy, z));
+    let way = 57.2957795 * this.m_angle;
+    // from the ball's edge on, piece by piece: each as often as it fits
+    let long = [0.80, 0.80, 0.80, 0.40, 0.20, 0.10, 0.05];
+    let left = MaxF(0.0, bt - CPShot.R());
+    let at = CPShot.R();
+    i = 0;
+    while i < 7 {
+      if left >= long[i] - 0.000001 {
+        f.Put(this.m_line[i], b.x + dx * at, b.y + dy * at, z, way, 0.0);
+        left -= long[i];
+        at += long[i];
+      } else {
+        f.Put(this.m_line[i], 0.0, 0.0, -4.0, 0.0, 0.0);
+      }
+      i += 1;
+    }
+    f.Put(this.m_line[7], gx, gy, z, 0.0, 0.0);
     if hit >= 0 {
       let o = this.m_balls[hit];
-      let ox = o.x - gx;
-      let oy = o.y - gy;
-      let l = MaxF(0.001, SqrtF(ox * ox + oy * oy));
-      s.AimOn(CPFelt.Out(t, o.x, o.y, z), CPFelt.Out(t, o.x + ox / l * 0.40, o.y + oy / l * 0.40, z));
+      let a = CPGeo.Rad(CPGeo.Atan2(o.y - gy, o.x - gx));
+      f.Put(this.m_line[8], o.x + CosF(a) * CPShot.R(), o.y + SinF(a) * CPShot.R(), z, 57.2957795 * a, 0.0);
+    } else {
+      f.Put(this.m_line[8], 0.0, 0.0, -4.0, 0.0, 0.0);
     }
-    s.Aim(true, hit >= 0);
   }
 }

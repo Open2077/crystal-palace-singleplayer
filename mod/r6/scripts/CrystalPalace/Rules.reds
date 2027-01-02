@@ -70,11 +70,14 @@ public class CPRules extends IScriptable {
   }
 
   /// roulette: what a bet pays on number n, times its stake (0: lost). Spots: 0 red, 1 black, 2 odd, 3 even, 4 1-18, 5 19-36, 6..8 the
-  /// dozens, 9..11 the columns, 100 and on: that number
+  /// dozens, 9..11 the columns; 100 + n that number; 1000 + 40 a + b the line between a and b (a the lower); 3000 + a the street that begins
+  /// with a, 3100 + a the six numbers that begin with it, 3200 + a the corner whose lowest it is; 3300, 3301 the trios 0 1 2 and 0 2 3; 3302 the
+  /// first four
   public final static func Wheel(spot: Int32, n: Int32) -> Int32 {
     if spot >= 100 {
-      if spot - 100 == n {
-        return 35;
+      let all = CPRules.Covers(spot);
+      if ArrayContains(all, n) {
+        return 36 / ArraySize(all) - 1;
       }
       return 0;
     }
@@ -106,6 +109,60 @@ public class CPRules extends IScriptable {
       return 2;
     }
     return 0;
+  }
+
+  /// the numbers a bet inside roulette's layout lies on
+  public final static func Covers(spot: Int32) -> array<Int32> {
+    let out: array<Int32>;
+    if spot < 1000 {
+      ArrayPush(out, spot - 100);
+      return out;
+    }
+    if spot < 3000 {
+      ArrayPush(out, (spot - 1000) / 40);
+      ArrayPush(out, (spot - 1000) % 40);
+      return out;
+    }
+    if spot >= 3300 {
+      ArrayPush(out, 0);
+      if spot != 3301 { ArrayPush(out, 1); }
+      ArrayPush(out, 2);
+      if spot != 3300 { ArrayPush(out, 3); }
+      return out;
+    }
+    let a = spot % 100;
+    ArrayPush(out, a);
+    ArrayPush(out, a + 1);
+    if spot >= 3200 {
+      ArrayPush(out, a + 3);
+      ArrayPush(out, a + 4);
+      return out;
+    }
+    ArrayPush(out, a + 2);
+    if spot >= 3100 {
+      ArrayPush(out, a + 3);
+      ArrayPush(out, a + 4);
+      ArrayPush(out, a + 5);
+    }
+    return out;
+  }
+
+  /// what a bet of roulette's is called, and what it pays
+  public final static func WheelName(spot: Int32) -> String {
+    if spot < 100 {
+      let names = ["Red, 1 to 1", "Black, 1 to 1", "Odd, 1 to 1", "Even, 1 to 1", "1-18, 1 to 1", "19-36, 1 to 1", "1st 12, 2 to 1", "2nd 12, 2 to 1", "3rd 12, 2 to 1", "Column 1, 2 to 1", "Column 2, 2 to 1",
+                   "Column 3, 2 to 1"];
+      return names[spot];
+    }
+    let c = CPRules.Covers(spot);
+    let n = ArraySize(c);
+    if spot < 1000 { return s"\(c[0]), 35 to 1"; }
+    if spot < 3000 { return s"Split \(c[0])/\(c[1]), 17 to 1"; }
+    if spot < 3100 { return s"Street \(c[0])-\(c[2]), 11 to 1"; }
+    if spot < 3200 { return s"Line \(c[0])-\(c[5]), 5 to 1"; }
+    if spot < 3300 { return s"Corner \(c[0])-\(c[3]), 8 to 1"; }
+    if spot == 3302 { return "First four, 8 to 1"; }
+    return s"Trio \(c[0])-\(c[1])-\(c[n - 1]), 11 to 1";
   }
 
   /// craps: one roll. bets: 0 pass, 1 don't pass, 2 the odds behind the pass, 3 field, 4 any seven, 5 any craps, 6..11 the places of 4 5 6

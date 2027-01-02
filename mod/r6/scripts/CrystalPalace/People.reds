@@ -92,6 +92,9 @@ public class CPPeople extends IScriptable {
     CPLog("people", s"\(ArraySize(this.m_cast)) kinds of people, \(bad) unknown to this game; \(ArraySize(this.m_taken)) places");
   }
 
+  /// one of the guests (Ways.reds: the self-test's walker)
+  public final func Someone(n: Int32) -> TweakDBID = this.Pick(0, n)
+
   private final func Pick(role: Int32, spot: Int32) -> TweakDBID {
     let n = 0;
     let i = 0;

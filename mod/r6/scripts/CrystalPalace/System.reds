@@ -45,6 +45,7 @@ public class CPSystem extends ScriptableSystem {
   private let m_places: ref<CPPlaces>;
   private let m_shop: ref<CPShop>;
   private let m_slots: ref<CPSlots>;
+  private let m_palm: ref<CPPalm>;
   private let m_doors: ref<CPDoors>;
   private let m_train: ref<CPTrain>;
   private let m_gates: ref<CPGates>;
@@ -57,6 +58,7 @@ public class CPSystem extends ScriptableSystem {
   private let m_boards: ref<CPBoards>;
   private let m_moss: ref<CPMoss>;
   private let m_cameras: ref<CPCameras>;
+  private let m_vanta: ref<CPVanta>;
   private let m_clothes: ref<CPClothes>;
   private let m_music: ref<CPMusic>;
   private let m_pool: ref<CPPool>;
@@ -64,11 +66,13 @@ public class CPSystem extends ScriptableSystem {
   private let m_sit: ref<CPSit>;
   private let m_walkways: ref<CPWalkways>;
   private let m_air: ref<CPAir>;
+  private let m_mount: ref<CPMount>;
   private let m_seats: ref<CPSeats>;
   private let m_couches: ref<CPCouches>;
   private let m_ready: Bool;
   private let m_aboard: Bool;
   private let m_aboardTime: Float;
+  private let m_factSaid: Int32;       // what other mods were told last (Fact); -1 nothing yet
   private let m_fresh: Bool;          // just come up from the city
   private let m_area: Int32;
   private let m_areaSeen: array<Float>;
@@ -112,6 +116,7 @@ public class CPSystem extends ScriptableSystem {
     let cb = GameInstance.GetCallbackSystem();
     cb.RegisterCallback(n"Entity/Initialize", this, n"OnCabinAssemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.Cabin"));
     cb.RegisterCallback(n"Entity/Initialize", this, n"OnShipAssemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.Ship"));
+    cb.RegisterCallback(n"Entity/Initialize", this, n"OnMountAssemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.MountShip"));
     cb.RegisterCallback(n"Entity/Initialize", this, n"OnCar0Assemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.Car0"));
     cb.RegisterCallback(n"Entity/Initialize", this, n"OnCar1Assemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.Car1"));
     cb.RegisterCallback(n"Entity/Initialize", this, n"OnTrafficAssemble").AddTarget(StaticEntityTarget.Tag(n"CrystalPalace.Traffic"));
@@ -149,12 +154,15 @@ public class CPSystem extends ScriptableSystem {
     if !this.m_ready {
       this.m_ready = true;
       CPLog("mod", s"a session begins; \(CPLogService.State())");
+      this.m_factSaid = -1;
       this.m_startedAt = this.Now();
       this.m_screen = new CPScreen();
       this.m_sky = new CPSky();
       this.m_sky.game = this.GetGameInstance();
       this.m_travel = new CPTravel();
       this.m_travel.Init(this);
+      this.m_mount = new CPMount();
+      this.m_mount.Init(this);
       this.m_menu = new CPMenu();
       this.m_menu.sys = this;
       this.m_places = new CPPlaces();
@@ -175,12 +183,15 @@ public class CPSystem extends ScriptableSystem {
       this.m_tables.sys = this;
       this.m_felt = new CPFelt();
       this.m_felt.Init(this);
+      this.m_screen.Through(this.m_felt);
       this.m_boards = new CPBoards();
       this.m_boards.sys = this;
       this.m_moss = new CPMoss();
       this.m_moss.sys = this;
       this.m_cameras = new CPCameras();
       this.m_cameras.sys = this;
+      this.m_vanta = new CPVanta();
+      this.m_vanta.sys = this;
       this.m_clothes = new CPClothes();
       this.m_clothes.sys = this;
       this.m_music = new CPMusic();
@@ -199,6 +210,8 @@ public class CPSystem extends ScriptableSystem {
       this.m_shop.sys = this;
       this.m_slots = new CPSlots();
       this.m_slots.sys = this;
+      this.m_palm = new CPPalm();
+      this.m_palm.sys = this;
       this.m_people = new CPPeople();
       this.m_people.Init(this);
       this.m_area = -1;
@@ -222,6 +235,7 @@ public class CPSystem extends ScriptableSystem {
       this.m_air.Stop();
       this.m_music.Stop();
       this.m_travel.Abort("the session ends");
+      this.m_mount.Clear();
       this.m_train.Abort("the session ends");
       this.m_people.Clear("the session ends");
       this.m_traffic.Clear("the session ends");
@@ -247,6 +261,10 @@ public class CPSystem extends ScriptableSystem {
 
   private cb func OnShipAssemble(evt: ref<EntityLifecycleEvent>) {
     if this.m_ready { this.m_travel.Stage().OnShip(evt.GetEntity()); }
+  }
+
+  private cb func OnMountAssemble(evt: ref<EntityLifecycleEvent>) {
+    if this.m_ready { this.m_mount.OnAssemble(evt.GetEntity()); }
   }
 
   private cb func OnCar0Assemble(evt: ref<EntityLifecycleEvent>) {
@@ -400,6 +418,7 @@ public class CPSystem extends ScriptableSystem {
   public final func Player() -> ref<PlayerPuppet> = this.m_player
   public final func Screen() -> ref<CPScreen> = this.m_screen
   public final func Travel() -> ref<CPTravel> = this.m_travel
+  public final func Mount() -> ref<CPMount> = this.m_mount
   public final func People() -> ref<CPPeople> = this.m_people
   public final func Shop() -> ref<CPShop> = this.m_shop
   public final func Slots() -> ref<CPSlots> = this.m_slots
@@ -413,9 +432,11 @@ public class CPSystem extends ScriptableSystem {
   public final func Sit() -> ref<CPSit> = this.m_sit
   public final func Walkways() -> ref<CPWalkways> = this.m_walkways
   public final func Felt() -> ref<CPFelt> = this.m_felt
+  public final func Palm() -> ref<CPPalm> = this.m_palm
   public final func Pool() -> ref<CPPool> = this.m_pool
   public final func Holdem() -> ref<CPHoldem> = this.m_holdem
   public final func Cameras() -> ref<CPCameras> = this.m_cameras
+  public final func Vanta() -> ref<CPVanta> = this.m_vanta
   public final func Clothes() -> ref<CPClothes> = this.m_clothes
   public final func Music() -> ref<CPMusic> = this.m_music
 
@@ -463,12 +484,19 @@ public class CPSystem extends ScriptableSystem {
     this.m_holdem.Close();
     this.m_clothes.Close();
     this.m_cameras.Stop();
+    this.m_vanta.Close();
     this.m_slots.Close();
     this.m_places.Stop();
   }
   public final func Aboard() -> Bool = this.m_aboard
   public final func Area() -> Int32 = this.m_area
   public final func Visits() -> Int32 = this.m_visits
+
+  /// Night City's time in seconds while V is aboard, where its clock stands still (Sky.reds: it gets these seconds when V is back)
+  public final func CityTime() -> Int32 {
+    if this.m_skySaved > 0 { return this.m_skySaved + Cast<Int32>(MaxF(0.0, this.m_aboardTime) * 8.0); }
+    return GameTime.GetSeconds(GameInstance.GetTimeSystem(this.GetGameInstance()).GetGameTime());
+  }
 
   /// the game's own seconds: they stand still while it is paused
   public final func Now() -> Float {
@@ -624,6 +652,8 @@ public class CPSystem extends ScriptableSystem {
     this.m_pool.Step(dt);
     this.m_felt.Step(dt);
     this.m_slots.Step(MinF(dt, 0.1));
+    this.m_palm.Step(MinF(dt, 0.1));
+    this.m_vanta.Step(MinF(dt, 0.1));
     let moving = this.m_screen.Step(MinF(dt, 0.1));
     if !moving && !this.Moving() && !this.m_test.Running() && !this.m_slots.Busy() && !this.m_traffic.Busy() && !this.m_life.Busy() && !this.m_studio.Busy() && !this.m_felt.Busy() && !this.m_walkways.Busy() {
       this.m_frameOn = false;
@@ -678,6 +708,7 @@ public class CPSystem extends ScriptableSystem {
         this.m_walkways.Clear();
       }
     }
+    this.Fact();
     if this.m_aboard {
       this.m_aboardTime += dt;
       this.m_sky.Check(this, now);
@@ -699,10 +730,14 @@ public class CPSystem extends ScriptableSystem {
       this.m_lastZ = 0.0;
       this.m_safe.Z = 0.0;
     }
+    this.m_mount.Tick(at, now);
     this.m_air.Tick(this.m_aboard && !this.Moving() ? this.m_area : -1, now);
     this.m_music.Tick(this.m_aboard && !this.Moving() ? this.m_area : -1, now);
-    if !this.Moving() && this.m_scan == 0 && !this.m_sit.Busy() && !this.m_menu.Open() && !this.m_shop.Open() && !this.m_slots.Open() && !this.m_brendan.Open() && !this.m_tables.Open() && !this.m_pool.Open() && !this.m_holdem.Open() && !this.m_cameras.Open() && !this.m_clothes.Open() {
+    if !this.Moving() && this.m_scan == 0 && !this.m_sit.Busy() && !this.m_menu.Open() && !this.m_shop.Open() && !this.m_slots.Open() && !this.m_brendan.Open() && !this.m_tables.Open() && !this.m_pool.Open() && !this.m_holdem.Open() && !this.m_cameras.Open() && !this.m_vanta.Open() && !this.m_clothes.Open() {
       this.m_places.Tick(at, now);
+    } else {
+      // (who plays, reads or looks through a camera is not asked to)
+      if !this.m_sit.Busy() { this.m_places.Off(); }
     }
     if !this.m_told && now - this.m_startedAt > 25.0 && !this.m_aboard && !this.m_player.IsInCombat() && this.m_screen.Ready() {
       this.m_told = true;
@@ -775,7 +810,7 @@ public class CPSystem extends ScriptableSystem {
       return;
     }
     this.m_areaSeen[i] = now;
-    this.m_screen.Area(CPAreas.Name(i), CPAreas.Part(i));
+    this.m_screen.Area(CPAreas.Name(i), CPAreas.Part(i), CPScreen.Level(CPAreas.Part(i), at.Z));
     CPLog("area", s"\(CPAreas.Name(i)) at \(CPV(at))");
     this.Wake();
   }
@@ -918,6 +953,16 @@ public class CPSystem extends ScriptableSystem {
     }
   }
 
+  /// for other mods: the game's fact `crystal_palace` is 1 while V belongs to the palace -- from Orbital Air's desk on, in the rocket, aboard, until
+  /// they stand in Night City again -- and 0 otherwise. A mod that has a flight of its own from NCX asks it before it takes V along
+  private final func Fact() {
+    let here = this.m_aboard || this.m_travel.Busy() || this.m_menu.Open() || this.m_scan > 0 ? 1 : 0;
+    if here == this.m_factSaid { return; }
+    this.m_factSaid = here;
+    GameInstance.GetQuestsSystem(this.GetGameInstance()).SetFact(n"crystal_palace", here);
+    CPLog("mod", s"for other mods: the fact crystal_palace is \(here)");
+  }
+
   /// up to the palace; the class says where you sit
   public final func Up(ride: Bool, which: Int32) {
     if this.m_aboard || this.Moving() {
@@ -1008,7 +1053,7 @@ public class CPSystem extends ScriptableSystem {
   }
 
   private cb func OnAxis(evt: ref<AxisInputEvent>) {
-    if !this.m_ready || !(this.m_travel.Flying() || this.m_train.Riding() || this.m_studio.Riding() || this.m_pool.Open()) {
+    if !this.m_ready || !(this.m_travel.Flying() || this.m_train.Riding() || this.m_studio.Riding() || this.m_palm.On()) {
       return;
     }
     let v = evt.GetValue();
@@ -1024,8 +1069,9 @@ public class CPSystem extends ScriptableSystem {
   }
 
   private final func Look(x: Float, y: Float) {
-    if this.m_pool.Open() {
-      this.m_pool.Look(x, y);
+    if this.m_palm.On() {
+      // (the hand on a table)
+      if !this.InMenu() { this.m_palm.Move(x, y); }
       return;
     }
     if this.m_studio.Riding() {
@@ -1074,6 +1120,7 @@ public class CPSystem extends ScriptableSystem {
     if this.m_pool.Open() { w += " pool"; }
     if this.m_holdem.Open() { w += " poker"; }
     if this.m_cameras.Open() { w += " cameras"; }
+    if this.m_vanta.Open() { w += " console"; }
     if this.m_clothes.Open() { w += " clothes"; }
     if this.m_places.Resting() { w += " resting"; }
     if this.m_sit.Busy() { w += " sitting"; }
@@ -1094,7 +1141,13 @@ public class CPSystem extends ScriptableSystem {
       this.m_brendan.Key(evt.GetKey(), evt.IsShiftDown());
       return;
     }
+    // (and writing on a console)
+    if this.m_ready && this.m_vanta.Typing() && Equals(evt.GetAction(), EInputAction.IACT_Press) {
+      if !this.m_vanta.Type(evt.GetKey(), evt.IsShiftDown()) { this.m_palm.Key(evt.GetKey()); }
+      return;
+    }
     if this.m_ready && this.m_train.Riding() { this.m_train.Hand(evt.GetKey(), Equals(evt.GetAction(), EInputAction.IACT_Press)); }
+    if this.m_ready && this.m_palm.On() && Equals(evt.GetAction(), EInputAction.IACT_Release) { this.m_palm.Let(evt.GetKey()); }
     if !this.m_ready || NotEquals(evt.GetAction(), EInputAction.IACT_Press) {
       return;
     }
@@ -1135,24 +1188,13 @@ public class CPSystem extends ScriptableSystem {
       this.m_shop.Key(k);
       return;
     }
-    if this.m_slots.Open() {
-      this.m_slots.Key(k);
+    if this.m_palm.On() {
+      // the casino's tables and machines, pool, hold'em: V's hand plays them
+      this.m_palm.Key(k);
       return;
     }
     if this.m_brendan.Open() {
       this.m_brendan.Key(k, evt.IsShiftDown());
-      return;
-    }
-    if this.m_tables.Open() {
-      this.m_tables.Key(k);
-      return;
-    }
-    if this.m_pool.Open() {
-      this.m_pool.Key(k);
-      return;
-    }
-    if this.m_holdem.Open() {
-      this.m_holdem.Key(k);
       return;
     }
     if this.m_cameras.Open() {
@@ -1203,8 +1245,11 @@ public abstract class CPInstall {
       i += 1;
     }
     let cabin = d.ResourceExists(r"ncwe\\custom\\cp_shuttle_cabin_bd633c\\cp_shuttle_cabin_bd633c.mesh");
-    let ship = d.ResourceExists(r"ep1\\vehicles\\special\\orbital_air_rocket_basic_01.ent");
+    let ship = d.ResourceExists(r"ep1\\vehicles\\special\\orbital_air_rocket\\entities\\meshes\\orbital_air_rocket_ext01_chassis.mesh");
+    let parts = d.ResourceExists(CPShip.File(1));
+    let desk = d.ResourceExists(r"crystal_palace\\ui\\vanta_room.inkatlas");
+    let ways = d.ArchiveExists("crystal_palace_walk.archive");
     let host = d.ResourceExists(CPStage.Host());
-    return s"world archives \(Equals(missing, "") ? "all there" : "MISSING:" + missing); the cabin's model \(cabin ? "there" : "MISSING"); Phantom Liberty's rocket \(ship ? "there" : "MISSING"); host \(host ? "there" : "MISSING")";
+    return s"world archives \(Equals(missing, "") ? "all there" : "MISSING:" + missing); the cabin's model \(cabin ? "there" : "MISSING"); Phantom Liberty's rocket \(ship ? "there" : "MISSING"); its lamps and engines \(parts ? "there" : "MISSING (archive crystal_palace_parts)"); the consoles' pictures \(desk ? "there" : "MISSING (archive crystal_palace_ui)"); the walking map \(ways ? "there" : "MISSING (archive crystal_palace_walk)"); host \(host ? "there" : "MISSING")";
   }
 }

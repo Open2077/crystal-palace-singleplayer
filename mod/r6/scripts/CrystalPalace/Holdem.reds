@@ -1,6 +1,6 @@
 // Crystal Palace -- the poker room: no-limit hold'em at the palace's 52 poker tables, against four of the house's regulars. The blinds
 // are the table's; your stack comes out of your eddies and goes back when you get up. The cards, the stacks and the bets lie on the
-// table itself (Felt.reds). The regulars play what they hold: each looks at how often his two cards would win from here (tried out
+// table itself (Felt.reds); FOLD, CALL, RAISE, ALL IN are plates on its rim, the wheel says how much (Palm.reds). The regulars play what they hold: each looks at how often his two cards would win from here (tried out
 // eighty times), then folds, calls, raises, and now and then bluffs.
 module CrystalPalace
 
@@ -18,7 +18,7 @@ public class CPSeatHand extends IScriptable {
   public let said: String;
 }
 
-public class CPHoldem extends IScriptable {
+public class CPHoldem extends CPSeated {
   public let sys: wref<CPSystem>;
   private let m_open: Bool;
   private let m_seats: array<ref<CPSeatHand>>;    // V is the first
@@ -34,8 +34,8 @@ public class CPHoldem extends IScriptable {
   private let m_phase: Int32;           // 0 between two hands, 1 a round of betting, 2 the showdown
   private let m_due: Float;
   private let m_word: String;
-  private let m_at: Int32;
-  private let m_size: Int32;            // V's raise: 0 the least, 1 half the pot, 2 the pot, 3 all in
+  private let m_raise: Int32;           // what V's raise goes to
+  private let m_most: Int32;            // how much one may sit down with
   private let m_hands: Int32;
   private let m_bought: Int32;
   private let m_won: array<Int32>;      // the showdown: what each takes
@@ -213,6 +213,9 @@ public class CPHoldem extends IScriptable {
 
   // ------------------------------------------------------------------ V sits down, gets up
   public final func Show() {
+    if this.m_open {
+      return;
+    }
     let v = this.sys.Player().GetWorldPosition();
     let k = this.sys.Felt().Nearest(v, 5, 5, 3.6);
     if k < 0 {
@@ -231,9 +234,12 @@ public class CPHoldem extends IScriptable {
     this.sys.Root(true);
     this.sys.Pay(buy);
     this.m_bought = buy;
+    this.m_most = this.m_big * 60;
     this.m_hands = 0;
     this.sys.Felt().Sit(k, v);
     ArrayClear(this.m_seats);
+    ArrayClear(this.m_board);
+    ArrayClear(this.m_won);
     let names = ["You", "Marisol", "Dex", "Mrs. Okafor", "Teo", "Ines", "Colonel Brandt", "Yuna", "Fitz"];
     let mine = this.sys.Felt().Seat();
     let ways = [0, 1, 3, 4, 6];
@@ -251,9 +257,9 @@ public class CPHoldem extends IScriptable {
     }
     this.m_button = RandRange(0, 5);
     this.m_phase = 0;
-    this.m_at = 0;
-    this.m_size = 0;
-    this.m_word = s"Blinds \(this.m_small) and \(this.m_big). Your stack: \(buy) E$.";
+    this.m_turn = -1;
+    this.sys.Palm().Sit(this);
+    this.Tell(s"Blinds \(CPPalm.E(this.m_small)) and \(CPPalm.E(this.m_big)). Your stack: \(CPPalm.E(buy)) E$.");
     this.m_due = this.sys.Now() + 1.6;
     this.Draw();
     this.sys.Wake();
@@ -267,7 +273,7 @@ public class CPHoldem extends IScriptable {
     this.m_open = false;
     let back = this.m_seats[0].stack;
     if back > 0 { GameInstance.GetTransactionSystem(this.sys.Game()).GiveItem(this.sys.Player(), MarketSystem.Money(), back); }
-    this.sys.Screen().MenuOff();
+    this.sys.Palm().Rise();
     this.sys.Felt().Rise();
     this.sys.Root(false);
     CPLog("poker", s"got up after \(this.m_hands) hands: \(this.m_bought) E$ brought, \(back) taken away");
@@ -298,7 +304,6 @@ public class CPHoldem extends IScriptable {
 
   private final func Deal() {
     if this.m_seats[0].stack < this.m_big {
-      this.m_word = "You have no more on the table than a chip or two. The table thanks you.";
       this.Close();
       this.sys.Screen().Note("Your stack is gone.", 4.0);
       this.sys.Wake();
@@ -352,7 +357,7 @@ public class CPHoldem extends IScriptable {
     this.m_step = this.m_big;
     this.m_phase = 1;
     this.m_turn = this.Next(bb);
-    this.m_word = s"Hand \(this.m_hands). \(this.m_seats[this.m_button].name) \(this.m_button == 0 ? "have" : "has") the button.";
+    this.Tell(s"Hand \(this.m_hands). \(this.m_seats[this.m_button].name) \(this.m_button == 0 ? "have" : "has") the button.");
     this.Asked(1.4);
   }
 
@@ -378,12 +383,14 @@ public class CPHoldem extends IScriptable {
 
   /// whose turn it is: V's list, or a regular who thinks for a moment
   private final func Asked(opt more: Float) {
-    this.m_at = 0;
     if this.m_turn != 0 {
       this.m_due = this.sys.Now() + 0.9 + RandF() * 0.8 + more;
     } else {
+      let s = this.m_seats[0];
       this.m_due = 0.0;
-      this.m_word = this.m_need > this.m_seats[0].bet ? s"\(this.m_need - this.m_seats[0].bet) E$ to call. Your move." : "Your move.";
+      this.m_raise = Min(s.bet + s.stack, this.m_need + this.m_step);
+      this.Tell(this.m_need > s.bet ? s"\(CPPalm.E(Min(s.stack, this.m_need - s.bet))) to call. Your move." : "Your move.");
+      this.sys.Palm().Sound(1);
     }
     this.Draw();
   }
@@ -434,7 +441,7 @@ public class CPHoldem extends IScriptable {
       ArrayPush(this.m_board, this.Take());
       k -= 1;
     }
-    this.m_word = n == 0 ? "The flop." : (n == 3 ? "The turn." : "The river.");
+    this.Tell(n == 0 ? "The flop." : (n == 3 ? "The turn." : "The river."));
     GameObject.PlaySoundEvent(this.sys.Player(), n"ui_menu_onpress");
     if can < 2 {
       this.m_turn = -1;
@@ -577,8 +584,9 @@ public class CPHoldem extends IScriptable {
       i += 1;
     }
     let hand = alone ? "" : s" with \(CPHoldem.Says(scores[who]))";
-    this.m_word = s"\(this.m_seats[who].name) \(who == 0 ? "win" : "wins") \(this.m_won[who]) E$\(hand).";
-    if this.m_won[0] > this.m_seats[0].all { GameObject.PlaySoundEvent(this.sys.Player(), n"ui_menu_item_bought"); }
+    let mine = this.m_won[0] > this.m_seats[0].all;
+    this.Tell(s"\(this.m_seats[who].name) \(who == 0 ? "win" : "wins") \(CPPalm.E(this.m_won[who])) E$\(hand).", mine ? 1 : 0);
+    if mine { this.sys.Palm().Sound(2); }
     CPLog("poker", s"hand \(this.m_hands): pot \(this.Pot()), \(this.m_word) V put in \(this.m_seats[0].all), has \(this.m_seats[0].stack)");
     this.m_due = this.sys.Now() + (alone ? 3.0 : 6.0);
     this.Draw();
@@ -604,110 +612,148 @@ public class CPHoldem extends IScriptable {
     }
   }
 
-  // ------------------------------------------------------------------ V's move
-  private final func Raise() -> Int32 {
-    let s = this.m_seats[0];
-    let most = s.bet + s.stack;
-    let pot = this.Pot() + Max(0, this.m_need - s.bet);
-    let to = this.m_need + this.m_step;
-    if this.m_size == 1 { to = this.m_need + Max(this.m_step, pot / 2); }
-    if this.m_size == 2 { to = this.m_need + Max(this.m_step, pot); }
-    if this.m_size == 3 { to = most; }
-    return Min(most, to);
+  private final func Tell(text: String, opt style: Int32) {
+    this.m_word = text;
+    this.sys.Palm().Say(text, style);
   }
 
+  // ------------------------------------------------------------------ V's move: the plates (1 fold, 2 check or call, 3 bet or raise, 4 all in, 5 more chips)
   private final func Mine() -> Bool = this.m_phase == 1 && this.m_turn == 0
 
-  private final func Lines(out rights: array<String>) -> array<String> {
-    let lines: array<String>;
-    ArrayClear(rights);
-    if !this.Mine() {
-      return lines;
-    }
-    let s = this.m_seats[0];
-    let call = Min(s.stack, this.m_need - s.bet);
-    ArrayPush(lines, call > 0 ? "Call" : "Check");
-    ArrayPush(rights, call > 0 ? s"\(call) E$" : "");
-    if s.stack > call {
-      let names = ["the least", "half the pot", "the pot", "all in"];
-      ArrayPush(lines, this.m_need > 0 ? "Raise to" : "Bet");
-      ArrayPush(rights, s"<  \(this.Raise()) E$, \(names[this.m_size])  >");
-    }
-    ArrayPush(lines, "Fold");
-    ArrayPush(rights, "");
-    return lines;
+  /// so much can be put on the table between two hands
+  private final func More() -> Int32 {
+    return Min(this.m_most - this.m_seats[0].stack, this.sys.Money());
   }
 
-  public final func Key(k: EInputKey) {
-    switch k {
-      case EInputKey.IK_C:
-      case EInputKey.IK_Backspace:
-      case EInputKey.IK_Pad_B_CIRCLE: this.Close(); return;
-      case EInputKey.IK_V:
-      case EInputKey.IK_Pad_Y_TRIANGLE: this.sys.Felt().NextView(); return;
+  public func Moves() -> array<Int32> {
+    let w: array<Int32>;
+    if ArraySize(this.m_seats) == 0 {
+      return w;
+    }
+    let s = this.m_seats[0];
+    if this.Mine() {
+      let call = this.m_need > s.bet;
+      return [112, call ? 214 : 213, s.stack > this.m_need - s.bet ? (this.m_need > 0 ? 316 : 315) : -1, 417];
+    }
+    if this.m_phase != 1 && this.More() >= this.m_big && s.stack < this.m_most / 2 { return [518]; }
+    return w;
+  }
+
+  public func Press(act: Int32) -> Void {
+    let s = this.m_seats[0];
+    if act == 5 {
+      let e = this.More();
+      if this.m_phase != 1 && e > 0 {
+        this.sys.Pay(e);
+        this.m_bought += e;
+        s.stack += e;
+        this.Tell(s"\(CPPalm.E(e)) E$ more on the table.");
+        this.Draw();
+      }
+      return;
     }
     if !this.Mine() {
       return;
     }
-    let rights: array<String>;
-    let can = this.Lines(rights);
-    let n = ArraySize(can);
-    switch k {
-      case EInputKey.IK_Down:
-      case EInputKey.IK_S:
-      case EInputKey.IK_MouseWheelDown:
-      case EInputKey.IK_Pad_DigitDown: this.m_at = (this.m_at + 1) % n; this.Draw(); break;
-      case EInputKey.IK_Up:
-      case EInputKey.IK_W:
-      case EInputKey.IK_MouseWheelUp:
-      case EInputKey.IK_Pad_DigitUp: this.m_at = (this.m_at + n - 1) % n; this.Draw(); break;
-      case EInputKey.IK_Right:
-      case EInputKey.IK_D:
-      case EInputKey.IK_Pad_DigitRight: this.m_size = (this.m_size + 1) % 4; this.Draw(); break;
-      case EInputKey.IK_Left:
-      case EInputKey.IK_A:
-      case EInputKey.IK_Pad_DigitLeft: this.m_size = (this.m_size + 3) % 4; this.Draw(); break;
-      case EInputKey.IK_F:
-      case EInputKey.IK_Enter:
-      case EInputKey.IK_Pad_A_CROSS:
-      case EInputKey.IK_Pad_X_SQUARE: this.Do(n); break;
+    switch act {
+      case 1: this.Act(s, -1); break;
+      case 2: this.Act(s, s.bet + Min(s.stack, Max(0, this.m_need - s.bet))); break;
+      case 3: this.Act(s, this.m_raise); break;
+      case 4: this.Act(s, s.bet + s.stack); break;
     }
-  }
-
-  private final func Do(n: Int32) {
-    let s = this.m_seats[0];
-    if this.m_at == 0 {
-      this.Act(s, s.bet + Min(s.stack, this.m_need - s.bet));
-    } else {
-      this.Act(s, this.m_at == n - 1 ? -1 : this.Raise());
-    }
-    this.m_word = s"You: \(s.said).";
     this.Onward();
   }
 
-  // ------------------------------------------------------------------ on the screen, on the table
-  private final func Draw() {
-    if !this.m_open {
+  public func Wheel(up: Int32) -> Bool {
+    if this.Mine() {
+      let s = this.m_seats[0];
+      let most = s.bet + s.stack;
+      this.m_raise = Clamp(this.m_raise + up * this.m_big, Min(most, this.m_need + this.m_step), most);
+      this.sys.Palm().Sound(1);
+    }
+    return true;
+  }
+
+  public func Hot(k: EInputKey) -> Bool {
+    let act = 0;
+    switch k {
+      case EInputKey.IK_O: act = 1; break;
+      case EInputKey.IK_K: act = 2; break;
+      case EInputKey.IK_R: act = 3; break;
+      case EInputKey.IK_A: act = 4; break;
+      case EInputKey.IK_T: act = 5; break;
+    }
+    return act > 0 && this.sys.Palm().PressAct(act);
+  }
+
+  public func Help() -> String {
+    return "Press a plate to play     Wheel: how much you raise     V: the view";
+  }
+
+  public func Quit() -> Void {
+    if this.m_phase == 1 && !this.m_seats[0].out && this.m_seats[0].all > 0 && !this.sys.Palm().Sure(2, "Once more to stand up: your hand is folded.") {
       return;
     }
-    let infos: array<String>;
+    this.Close();
+  }
+
+  // ------------------------------------------------------------------ the numbers by the chips and the cards
+  public func Words() -> Void {
+    let p = this.sys.Palm();
+    if ArraySize(this.m_seats) < 5 {
+      return;
+    }
+    let a = CPFelts.Holdem();
+    let z = a[80];
+    let bets = 0;
     let i = 0;
-    while i < ArraySize(this.m_seats) {
-      let s = this.m_seats[i];
-      let mark = i == this.m_turn ? ">  " : "";
-      ArrayPush(infos, s"\(mark)\(s.name):   \(s.stack) E$\(Equals(s.said, "") ? "" : "   " + s.said)");
+    while this.m_phase == 2 && i < 5 {
+      // what somebody has won, over his name (V's over V's cards); what he won it with is in the dealer's words
+      let o = this.m_seats[i].seat * 9;
+      let out = i == 0 ? 1.0 : 1.16;
+      if i < ArraySize(this.m_won) && this.m_won[i] > 0 { p.Word(a[o] * out, a[o + 1] * out, z + (i == 0 ? 0.08 : 0.115), "+" + CPPalm.E(this.m_won[i]), 2, 1, true); }
       i += 1;
     }
-    let mine = "";
-    if this.m_phase > 0 && !this.m_seats[0].out && ArraySize(this.m_seats[0].cards) == 2 {
-      mine = s"\(CPTables.Card(this.m_seats[0].cards[0])),  \(CPTables.Card(this.m_seats[0].cards[1]))\(ArraySize(this.m_board) >= 3 ? "   =  " + CPHoldem.Says(CPHoldem.Score(this.With(this.m_seats[0].cards))) : "")";
+    i = 0;
+    while i < 5 {
+      let s = this.m_seats[i];
+      let o = s.seat * 9;
+      let won = i < ArraySize(this.m_won) && this.m_won[i] > 0;
+      bets += s.bet;
+      p.Word(a[o + 4], a[o + 5], z + 0.035, CPPalm.E(s.stack), i == 0 ? 2 : 1);
+      if s.bet > 0 { p.Word(a[o + 2], a[o + 3], z + 0.045, CPPalm.E(s.bet), 0); }
+      if i > 0 { p.Word(a[o] * 1.16, a[o + 1] * 1.16, z + 0.01, s"\(s.name)\(Equals(s.said, "") ? "" : ", " + s.said)", i == this.m_turn ? 2 : 1); }
+      if this.m_phase == 2 && !won && i > 0 && s.shown && ArraySize(this.m_board) == 5 { p.Word(a[o] * 1.16, a[o + 1] * 1.16, z + 0.085, CPHoldem.Says(CPHoldem.Score(this.With(s.cards))), 0); }
+      i += 1;
     }
-    ArrayPush(infos, s"Pot \(this.m_phase == 0 ? 0 : this.Pot()) E$      \(mine)");
-    let rights: array<String>;
-    let lines = this.Lines(rights);
-    this.sys.Screen().Side(s"HOLD'EM   \(this.m_small) / \(this.m_big)", this.m_word, infos, lines, rights, ArraySize(lines) > 0 ? this.m_at : -1,
-      "W / S  choose     A / D  how much     F  do it     V  view     C  leave (your stack goes with you)");
-    this.Lay();
+    if this.m_phase == 1 && this.Pot() > bets { p.Word(a[74], a[75], z + 0.045, s"Pot \(CPPalm.E(this.Pot() - bets))", 2); }
+    // what V holds, as the board stands (what V has won stands there then; the dealer says with what)
+    let me = this.m_seats[0];
+    let won = this.m_phase == 2 && ArraySize(this.m_won) > 0 && this.m_won[0] > 0;
+    if this.m_phase > 0 && !me.out && ArraySize(me.cards) == 2 && !won {
+      let o = me.seat * 9;
+      let says = "";
+      if ArraySize(this.m_board) >= 3 {
+        says = CPHoldem.Says(CPHoldem.Score(this.With(me.cards)));
+      } else {
+        if me.cards[0] % 13 == me.cards[1] % 13 { says = "a pair"; }
+      }
+      p.Word(a[o] + CPFelt.RotX(0.0, 0.075, a[o + 8]), a[o + 1] + CPFelt.RotY(0.0, 0.075, a[o + 8]), a[79] + 0.01, says, 0);
+    }
+    if this.Mine() {
+      let call = Min(me.stack, this.m_need - me.bet);
+      if call > 0 { p.Over(1, CPPalm.E(call), 0); }
+      p.Over(2, CPPalm.E(this.m_raise), 2);
+      p.Over(3, CPPalm.E(me.stack), 0);
+    }
+  }
+
+  // ------------------------------------------------------------------ on the table
+  private final func Draw() {
+    if this.m_open {
+      this.Lay();
+      this.sys.Palm().Dirty();
+    }
   }
 
   private final func Lay() {

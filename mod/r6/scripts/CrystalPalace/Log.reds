@@ -61,7 +61,7 @@ public class CPLogService extends ScriptableService {
   }
 }
 
-public func CPVersion() -> String = "1.1.0"
+public func CPVersion() -> String = "1.2.0"
 
 /// one line in the log: when (seconds of the engine's clock), which part of the mod, what
 public func CPLog(part: String, text: String) {

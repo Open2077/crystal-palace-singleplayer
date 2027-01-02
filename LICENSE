@@ -1,72 +1,21 @@
-THE CRYSTAL PALACE, SINGLE PLAYER - LICENCE
+MIT License
 
-Copyright (c) 2026-2027 nobody71004. All rights reserved.
+Copyright (c) 2026-2027 nobody71004
 
-"The work" below is everything in this repository and in its releases that was
-made for the Crystal Palace: the station's layout, its models, walls, surfaces
-and signs, the scripts and the tools, the sounds, the texts and the pictures.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-1. WHAT YOU MAY DO
-
-Free of charge, and not for money, you may
-
-  - download the work, install it, play it, and change your own copy for
-    yourself;
-  - make pictures, videos and streams of it and share them, also where the
-    platform pays you for them;
-  - link to its pages:
-      https://www.nexusmods.com/cyberpunk2077/mods/42946
-      https://github.com/Open2077/crystal-palace-singleplayer
-
-
-2. WHAT NEEDS PERMISSION
-
-Without nobody71004's written permission you may not
-
-  - upload, mirror or pass on the work or any part of it, changed or unchanged,
-    on any other site, in a mod pack, or on a server;
-  - publish a changed version, a port, a translation or another mod made from
-    its files;
-  - use its models, surfaces, layout, scripts or sounds in anything else;
-  - sell it, ask for payment for it, put any part of it behind a payment, or use
-    it commercially in any other way.
-
-To ask: open an issue at
-https://github.com/Open2077/crystal-palace-singleplayer/issues, or write to
-nobody71004 on Nexus Mods.
-
-Whoever breaks these terms loses the permission given in part 1.
-
-
-3. CYBERPUNK 2077
-
-This is an unofficial fan work and is not approved or endorsed by CD PROJEKT
-RED. Cyberpunk 2077, Phantom Liberty, their names, their world and every part of
-the games that the work refers to, shows or contains (among them the edited
-parts of the game's own orbital station) belong to CD PROJEKT S.A. This licence
-gives nobody any right in them. The work is offered under the games' End User
-License Agreement and the CD PROJEKT RED Fan Content Guidelines
-(https://cdprojektred.com/fan-content/); the rights they give CD PROJEKT RED are
-not touched by this licence.
-
-
-4. OTHER PEOPLE'S WORK
-
-RED4ext, ArchiveXL, Codeware, redscript and Audioware are not part of the work;
-each has its own author and licence. The voices were made with Kokoro, an open
-voice model under the Apache License 2.0
-(https://huggingface.co/hexgrad/Kokoro-82M).
-
-
-5. GITHUB
-
-The repository is public so that anybody can read how the mod is made. What
-GitHub's Terms of Service let every GitHub user do there (look at it, and fork
-it on GitHub) stays allowed; nothing more follows from it.
-
-
-6. NO WARRANTY
-
-The work comes as it is, without a warranty of any kind. As far as the law
-allows, nobody71004 is not liable for anything that comes from using it.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -7,7 +7,7 @@ public class CPPlaces extends IScriptable {
   private let m_scan: Int32;          // how far the look through all of them has come (some at every beat)
   private let m_next: array<Int32>;
   private let m_at: Int32;            // the place within reach; -1 none, -2 Orbital Air's desk, -3 the transfer at NCX's gate, -4 in the terminal,
-                                      // -5 a seat of the opera's, -6 a sofa, an armchair, a cinema seat
+                                      // -5 a seat of the opera's, -6 a sofa, an armchair, a cinema seat; -31 .. -35 a security console
   private let m_seat: CPSeat;
   private let m_restUntil: Float;     // a rest (bed, sauna) in progress until then
   private let m_rest: Int32;          // 0 none, 1 going to sleep, 2 asleep, 3 waking
@@ -84,6 +84,9 @@ public class CPPlaces extends IScriptable {
         // the cameras' screens, the DJ booth, the places for clothes
         let more = this.sys.Cameras().Offer(at);
         if more > 0 { best = -100 - more; }
+        // the security consoles
+        let desk = this.sys.Vanta().Offer(at);
+        if desk > 0 { best = -30 - desk; }
       }
       // nothing else to do here: a seat, if there is one
       if best == -1 && !this.sys.Walkways().Riding() {
@@ -112,6 +115,10 @@ public class CPPlaces extends IScriptable {
     }
     if best < -100 {
       this.sys.Screen().Prompt("F", this.sys.Cameras().Words(-100 - best));
+      return;
+    }
+    if best < -30 {
+      this.sys.Screen().Prompt("F", "Use the console  -  VANTA//OS");
       return;
     }
     if best < -20 {
@@ -193,6 +200,10 @@ public class CPPlaces extends IScriptable {
       }
       return;
     }
+    if i < -30 {
+      this.sys.Vanta().Show(-31 - i);
+      return;
+    }
     if i == -21 {
       this.sys.Holdem().Show();
       return;
@@ -227,7 +238,7 @@ public class CPPlaces extends IScriptable {
       case 10:
       case 12:
       case 13: this.Lie(p.kind); break;
-      case 11: this.sys.Slots().Show(p.which); break;
+      case 11: this.sys.Slots().Show(p.which % 4, CPGeo.V(p.x, p.y, p.z, 1.0), Cast<Float>(p.which / 4) / 10.0); break;
       case 14: this.sys.Shop().Trains(p.which); break;
       case 15: this.sys.OpenMenu(2); break;
       case 16: this.sys.OpenMenu(1); break;

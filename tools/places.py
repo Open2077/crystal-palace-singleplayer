@@ -35,7 +35,7 @@ src = open(P + 'resources/crystal_palace_games/shared/slots_data.lua').read()
 ns = 0
 for m in re.finditer(r'\{ "(S\d+)", ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), "(\w+)"', src):
     theme = {'neon': 0, 'crystal': 1, 'combat': 2, 'jackpot': 3}[m[9]]
-    add('SLOT', float(m[6]), float(m[7]), float(m[4]), 0.95, theme); ns += 1
+    add('SLOT', float(m[6]), float(m[7]), float(m[4]), 0.95, theme + 4 * (round(float(m[5]) * 10) % 3600)); ns += 1          # (the stool; which game, and the way the machine faces)
 print('SLOT', ns)
 order = ['NC%d' % i for i in range(1, 25)]; st = []
 for k in order:

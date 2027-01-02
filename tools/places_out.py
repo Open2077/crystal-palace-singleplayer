@@ -2,7 +2,7 @@
 from paths import palace, script, work
 import pickle, re, sys
 out, st, gates = pickle.load(open(work('places.pkl'), 'rb'))
-def fl(v): s = ('%.2f' % v).rstrip('0').rstrip('.'); return '0.0' if s in ('-0', '0') else (s if '.' in s else s + '.0')
+def fl(v, k=2): s = ('%.*f' % (k, v)).rstrip('0').rstrip('.'); return '0.0' if s in ('-0', '0') else (s if '.' in s else s + '.0')
 W = ['''// Crystal Palace -- the places with something to do: %d of them (bars, food stalls, gun stalls, beds, slot machines, saunas, treatment
 // beds, NCART's platforms, tables, benches), taken by tools/places.py from the station's own project files. Written by the tool; change it there.
 module CrystalPalace
@@ -59,7 +59,7 @@ public class CPSpots extends IScriptable {
 N = 100
 for i in range(0, len(out), N):
     W.append('  private final func Fill%d() {' % (i // N))
-    for k, x, y, z, r, w in out[i:i + N]: W.append('    this.P(%d, %s, %s, %s, %s, %d);' % (k, fl(x + 15000), fl(y - 10500), fl(z - 15000), fl(r), w))
+    for k, x, y, z, r, w in out[i:i + N]: d = 3 if k == 11 else 2; W.append('    this.P(%d, %s, %s, %s, %s, %d);' % (k, fl(x + 15000, d), fl(y - 10500, d), fl(z - 15000, d), fl(r), w))      # (a machine's reels stand where it stands: to the millimetre)
     W.append('  }\n')
 LINE = dict(PL='Palace Line', RL='Ring Line', RS='Resort Line', PH='Penthouse Line')
 W.append('  public final func Fill() {\n    ArrayClear(this.places);\n    ArrayClear(this.halts);\n    ArrayClear(this.gates);')

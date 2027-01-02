@@ -134,14 +134,97 @@ public abstract class CPModels {
       case 114: return r"ncwe\\custom\\cp_pool_ball_14_9d60a9\\cp_pool_ball_14_9d60a9.mesh";
       case 115: return r"ncwe\\custom\\cp_pool_ball_15_a73363\\cp_pool_ball_15_a73363.mesh";
       case 116: return r"ncwe\\custom\\cp_pool_cue_bbed53\\cp_pool_cue_bbed53.mesh";
+      case 117: return r"ncwe\\custom\\cp_plate_hit_1f52d3\\cp_plate_hit_1f52d3.mesh";
+      case 118: return r"ncwe\\custom\\cp_plate_stand_cbaeb2\\cp_plate_stand_cbaeb2.mesh";
+      case 119: return r"ncwe\\custom\\cp_plate_double_c047cf\\cp_plate_double_c047cf.mesh";
     }
     return r"ncwe\\custom\\cp_chip_1000_3_102b30\\cp_chip_1000_3_102b30.mesh";
+  }
+
+  private final static func P3(i: Int32) -> ResRef {
+    switch i {
+      case 120: return r"ncwe\\custom\\cp_plate_split_3d3afb\\cp_plate_split_3d3afb.mesh";
+      case 121: return r"ncwe\\custom\\cp_plate_insure_f49f81\\cp_plate_insure_f49f81.mesh";
+      case 122: return r"ncwe\\custom\\cp_plate_no_8ea5d0\\cp_plate_no_8ea5d0.mesh";
+      case 123: return r"ncwe\\custom\\cp_plate_deal_204186\\cp_plate_deal_204186.mesh";
+      case 124: return r"ncwe\\custom\\cp_plate_again_ff2c96\\cp_plate_again_ff2c96.mesh";
+      case 125: return r"ncwe\\custom\\cp_plate_clear_54aabc\\cp_plate_clear_54aabc.mesh";
+      case 126: return r"ncwe\\custom\\cp_plate_spin_719fa0\\cp_plate_spin_719fa0.mesh";
+      case 127: return r"ncwe\\custom\\cp_plate_undo_9ca3c1\\cp_plate_undo_9ca3c1.mesh";
+      case 128: return r"ncwe\\custom\\cp_plate_roll_804504\\cp_plate_roll_804504.mesh";
+      case 129: return r"ncwe\\custom\\cp_plate_fold_92483e\\cp_plate_fold_92483e.mesh";
+      case 130: return r"ncwe\\custom\\cp_plate_check_41fee4\\cp_plate_check_41fee4.mesh";
+      case 131: return r"ncwe\\custom\\cp_plate_call_91659b\\cp_plate_call_91659b.mesh";
+      case 132: return r"ncwe\\custom\\cp_plate_bet_264951\\cp_plate_bet_264951.mesh";
+      case 133: return r"ncwe\\custom\\cp_plate_raise_7be8ba\\cp_plate_raise_7be8ba.mesh";
+      case 134: return r"ncwe\\custom\\cp_plate_allin_264fe5\\cp_plate_allin_264fe5.mesh";
+      case 135: return r"ncwe\\custom\\cp_plate_topup_e32c86\\cp_plate_topup_e32c86.mesh";
+      case 136: return r"ncwe\\custom\\cp_plate_rerack_12ce55\\cp_plate_rerack_12ce55.mesh";
+      case 137: return r"ncwe\\custom\\cp_plate_concede_c3d1f6\\cp_plate_concede_c3d1f6.mesh";
+      case 138: return r"ncwe\\custom\\cp_plate_leave_4eeb01\\cp_plate_leave_4eeb01.mesh";
+      case 139: return r"ncwe\\custom\\cp_plate_minus_12bf93\\cp_plate_minus_12bf93.mesh";
+      case 140: return r"ncwe\\custom\\cp_plate_plus_7b7ade\\cp_plate_plus_7b7ade.mesh";
+      case 141: return r"ncwe\\custom\\cp_plate_auto_53f9d9\\cp_plate_auto_53f9d9.mesh";
+      case 142: return r"ncwe\\custom\\cp_aim_80_e356b0\\cp_aim_80_e356b0.mesh";
+      case 143: return r"ncwe\\custom\\cp_aim_40_d4cc41\\cp_aim_40_d4cc41.mesh";
+      case 144: return r"ncwe\\custom\\cp_aim_20_f192a4\\cp_aim_20_f192a4.mesh";
+      case 145: return r"ncwe\\custom\\cp_aim_10_5f61a8\\cp_aim_10_5f61a8.mesh";
+      case 146: return r"ncwe\\custom\\cp_aim_05_a03265\\cp_aim_05_a03265.mesh";
+      case 147: return r"ncwe\\custom\\cp_aim_ring_fcf477\\cp_aim_ring_fcf477.mesh";
+      case 148: return r"ncwe\\custom\\cp_hand_ring_126957\\cp_hand_ring_126957.mesh";
+      case 149: return r"ncwe\\custom\\cp_reel_win_803e1c\\cp_reel_win_803e1c.mesh";
+      case 150: return r"ncwe\\custom\\cp_reels_neon_cc15d4\\cp_reels_neon_cc15d4.mesh";
+      case 151: return r"ncwe\\custom\\cp_reels_crystal_441002\\cp_reels_crystal_441002.mesh";
+      case 152: return r"ncwe\\custom\\cp_reels_combat_58590d\\cp_reels_combat_58590d.mesh";
+      case 153: return r"ncwe\\custom\\cp_reels_jackpot_82eb12\\cp_reels_jackpot_82eb12.mesh";
+      case 154: return r"ncwe\\custom\\cp_reel_neon_wd_67adc0\\cp_reel_neon_wd_67adc0.mesh";
+      case 155: return r"ncwe\\custom\\cp_reel_neon_s7_37d705\\cp_reel_neon_s7_37d705.mesh";
+      case 156: return r"ncwe\\custom\\cp_reel_neon_b3_f723d7\\cp_reel_neon_b3_f723d7.mesh";
+      case 157: return r"ncwe\\custom\\cp_reel_neon_b2_c6414d\\cp_reel_neon_b2_c6414d.mesh";
+      case 158: return r"ncwe\\custom\\cp_reel_neon_br_d19c5d\\cp_reel_neon_br_d19c5d.mesh";
+      case 159: return r"ncwe\\custom\\cp_reel_neon_ch_1b787a\\cp_reel_neon_ch_1b787a.mesh";
+    }
+    return r"ncwe\\custom\\cp_plate_split_3d3afb\\cp_plate_split_3d3afb.mesh";
+  }
+
+  private final static func P4(i: Int32) -> ResRef {
+    switch i {
+      case 160: return r"ncwe\\custom\\cp_reel_neon_xx_85b546\\cp_reel_neon_xx_85b546.mesh";
+      case 161: return r"ncwe\\custom\\cp_reel_crystal_pl_4096e9\\cp_reel_crystal_pl_4096e9.mesh";
+      case 162: return r"ncwe\\custom\\cp_reel_crystal_cr_be6510\\cp_reel_crystal_cr_be6510.mesh";
+      case 163: return r"ncwe\\custom\\cp_reel_crystal_dm_20adc0\\cp_reel_crystal_dm_20adc0.mesh";
+      case 164: return r"ncwe\\custom\\cp_reel_crystal_ac_a3c810\\cp_reel_crystal_ac_a3c810.mesh";
+      case 165: return r"ncwe\\custom\\cp_reel_crystal_kg_a80f09\\cp_reel_crystal_kg_a80f09.mesh";
+      case 166: return r"ncwe\\custom\\cp_reel_crystal_qn_ab355d\\cp_reel_crystal_qn_ab355d.mesh";
+      case 167: return r"ncwe\\custom\\cp_reel_crystal_jk_af9bb0\\cp_reel_crystal_jk_af9bb0.mesh";
+      case 168: return r"ncwe\\custom\\cp_reel_crystal_tn_fcdc83\\cp_reel_crystal_tn_fcdc83.mesh";
+      case 169: return r"ncwe\\custom\\cp_reel_crystal_sc_c81ee1\\cp_reel_crystal_sc_c81ee1.mesh";
+      case 170: return r"ncwe\\custom\\cp_reel_crystal_wd_48f934\\cp_reel_crystal_wd_48f934.mesh";
+      case 171: return r"ncwe\\custom\\cp_reel_combat_sk_6316c8\\cp_reel_combat_sk_6316c8.mesh";
+      case 172: return r"ncwe\\custom\\cp_reel_combat_bd_eb7906\\cp_reel_combat_bd_eb7906.mesh";
+      case 173: return r"ncwe\\custom\\cp_reel_combat_cm_8107cb\\cp_reel_combat_cm_8107cb.mesh";
+      case 174: return r"ncwe\\custom\\cp_reel_combat_rf_7def6b\\cp_reel_combat_rf_7def6b.mesh";
+      case 175: return r"ncwe\\custom\\cp_reel_combat_ps_46ee1e\\cp_reel_combat_ps_46ee1e.mesh";
+      case 176: return r"ncwe\\custom\\cp_reel_combat_kn_419104\\cp_reel_combat_kn_419104.mesh";
+      case 177: return r"ncwe\\custom\\cp_reel_combat_am_118442\\cp_reel_combat_am_118442.mesh";
+      case 178: return r"ncwe\\custom\\cp_reel_combat_gr_2aaa2b\\cp_reel_combat_gr_2aaa2b.mesh";
+      case 179: return r"ncwe\\custom\\cp_reel_jackpot_gd_7c5678\\cp_reel_jackpot_gd_7c5678.mesh";
+      case 180: return r"ncwe\\custom\\cp_reel_jackpot_hs_f9fe80\\cp_reel_jackpot_hs_f9fe80.mesh";
+      case 181: return r"ncwe\\custom\\cp_reel_jackpot_jp_1061bc\\cp_reel_jackpot_jp_1061bc.mesh";
+      case 182: return r"ncwe\\custom\\cp_reel_jackpot_bl_7e048f\\cp_reel_jackpot_bl_7e048f.mesh";
+      case 183: return r"ncwe\\custom\\cp_reel_jackpot_dc_0706cb\\cp_reel_jackpot_dc_0706cb.mesh";
+      case 184: return r"ncwe\\custom\\cp_reel_jackpot_cn_fa4d07\\cp_reel_jackpot_cn_fa4d07.mesh";
+      case 185: return r"ncwe\\custom\\cp_reel_jackpot_ne_7ea06b\\cp_reel_jackpot_ne_7ea06b.mesh";
+    }
+    return r"ncwe\\custom\\cp_reel_neon_xx_85b546\\cp_reel_neon_xx_85b546.mesh";
   }
 
   public final static func Path(i: Int32) -> ResRef {
     if i < 40 { return CPModels.P0(i); }
     if i < 80 { return CPModels.P1(i); }
-    return CPModels.P2(i);
+    if i < 120 { return CPModels.P2(i); }
+    if i < 160 { return CPModels.P3(i); }
+    return CPModels.P4(i);
   }
 
   public final static func Back() -> Int32 = 52
@@ -154,6 +237,16 @@ public abstract class CPModels {
   public final static func Wheel() -> Int32 = 99
   public final static func Pool(n: Int32) -> Int32 = 100 + n
   public final static func Cue() -> Int32 = 116
+  /// what lies on the rim to be pressed: 0 hit, 1 stand, 2 double, 3 split, 4 insure, 5 no, 6 deal, 7 again, 8 clear, 9 spin, 10 undo, 11 roll, 12 fold, 13 check, 14 call, 15 bet, 16 raise, 17 allin, 18 topup, 19 rerack, 20 concede, 21 leave, 22 minus, 23 plus, 24 auto
+  public final static func Plate(word: Int32) -> Int32 = 117 + word
+  /// a lit line on the cloth 80, 40, 20, 10, 5 cm long, the ring at its end, the ring under your next chip
+  public final static func Aim(i: Int32) -> Int32 = 142 + i
+  public final static func AimRing() -> Int32 = 147
+  public final static func HandRing() -> Int32 = 148
+  /// the slot machines: the cabinet of each of the four, the frame round what won, a symbol's piece of the drum (Machines.reds: icons)
+  public final static func Reels(look: Int32) -> Int32 = 150 + look
+  public final static func ReelWin() -> Int32 = 149
+  public final static func Symbol(icon: Int32) -> Int32 = 154 + icon
   /// so many chips (1 to 5) of the v-th value: 1, 5, 25, 100, 500, 1000, 5000
   public final static func Chips(v: Int32, count: Int32) -> Int32 = 53 + v * 5 + count - 1
 }

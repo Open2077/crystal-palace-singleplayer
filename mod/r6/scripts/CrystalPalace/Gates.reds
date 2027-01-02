@@ -114,6 +114,7 @@ public class CPGates extends IScriptable {
           if CPVoice.There() { CPVoice.Play(n"cp_checkpoint_scan"); } else { GameObject.PlaySoundEvent(this.sys.Player(), n"q303_sc_07_scan_scanner_ready_stop"); }
           this.sys.Screen().Note("SCAN COMPLETE   -   Cleared   -   Welcome to the Crystal Palace", 4.5);
           this.sys.Wake();
+          this.sys.Vanta().Scanned(i);
           CPLog("gates", s"scanned at checkpoint gate \(i + 1)");
           return;
         }

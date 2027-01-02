@@ -256,7 +256,7 @@ class Gen:
         if k == 'idx': return '%s[ix(%s)]' % (g.e(e[1]), g.e(e[2]))
         if k == 'arr': return '[' + ', '.join(g.val(x) for x in e[1]) + ']'
         if k == 'new': return '%s(%s)' % (e[1], ', '.join(g.val(x) for x in e[2])) if e[1] in g.classes or e[1] in g.structs else 'new_(%r)' % e[1]
-        if k == 'cast': return {'Float': 'f32(float(%s))', 'Int32': 'int(%s)'}.get(e[1], '(%s)') % g.e(e[2])
+        if k == 'cast': return {'Float': 'f32(float(%s))', 'Double': 'float(%s)', 'Int32': 'int(%s)', 'Int64': 'int(%s)'}.get(e[1], '(%s)') % g.e(e[2])
         if k == 'un': return '(not %s)' % g.e(e[2]) if e[1] == '!' else '(-%s)' % g.e(e[2])
         if k == 'cond': return '(%s if %s else %s)' % (g.val(e[2]), g.e(e[1]), g.val(e[3]))
         if k == 'bin':
@@ -366,7 +366,7 @@ class Reds:
                    ArrayContains=lambda a, x: x in a, IsDefined=lambda x: x is not None, Equals=lambda a, b: a == b, NotEquals=lambda a, b: a != b,
                    SinF=lambda a: f32(math.sin(a)), CosF=lambda a: f32(math.cos(a)), SqrtF=lambda a: f32(math.sqrt(a)), ExpF=lambda a: f32(math.exp(a)), AsinF=lambda a: f32(math.asin(a)), CeilF=lambda a: math.ceil(a), PowF=lambda a, b: f32(math.pow(a, b)), AbsF=abs, MaxF=max, MinF=min, Min=min, Max=max, AtanF=lambda a, b: f32(math.atan2(a, b)),
                    ClampF=lambda v, a, b: max(a, min(b, v)), Clamp=lambda v, a, b: max(a, min(b, v)), FloorF=lambda a: math.floor(a), RoundF=lambda a: int(math.floor(a + 0.5)), RandF=lambda: f32(random.random()), RandRange=lambda a, b: random.randrange(a, b), RandRangeF=lambda a, b: f32(random.uniform(a, b)),
-                   IntToString=str, StrUpper=lambda x: x.upper(), StringToName=lambda x: x, NameToString=lambda x: x, StrBeginsWith=lambda a, b: a.startswith(b), StrMid=lambda a, i, n=None: a[i:] if n is None else a[i:i + n], StringToInt=lambda x: int(x), StringToFloat=float, EInputKey=Names('IK'))
+                   IntToString=str, StrUpper=lambda x: x.upper(), StrLen=len, StrLeft=lambda a, n: a[:max(0, n)], StrRight=lambda a, n: a[len(a) - min(n, len(a)):], TanF=lambda a: f32(math.tan(a)), Abs=abs, StringToName=lambda x: x, NameToString=lambda x: x, StrBeginsWith=lambda a, b: a.startswith(b), StrMid=lambda a, i, n=None: a[i:] if n is None else a[i:i + n], StringToInt=lambda x: int(x), StringToFloat=float, EInputKey=Names('IK'))
         def rem(a, x):
             if x in a: a.remove(x); return True
             return False

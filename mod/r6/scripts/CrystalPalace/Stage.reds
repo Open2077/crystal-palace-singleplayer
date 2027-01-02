@@ -1,5 +1,5 @@
 // Crystal Palace -- the moving things: the rocket's cabin with its seats, shades, hatch, lamps and the rider's own camera, and the
-// whole ship seen from outside with its engines' fire.
+// whole ship seen from outside (Ship.reds) with its engines' fire.
 //
 // Each is one entity of the game's own (an empty quest object) that gets its parts while the game puts it together. The camera is
 // a part of the cabin: cabin, seat and eye move as one thing, so the rider stays in the seat at any speed and any frame rate.
@@ -8,21 +8,18 @@ module CrystalPalace
 public class CPStage extends IScriptable {
   public let game: GameInstance;
   private let m_cabin: EntityID;
-  private let m_ship: EntityID;
+  private let m_ship: ref<CPShip>;
   private let m_rider: ref<CameraComponent>;
   private let m_chase: ref<CameraComponent>;
   private let m_shades: ref<MeshComponent>;
   private let m_fore: ref<MeshComponent>;
   private let m_aft: ref<MeshComponent>;
-  private let m_fire: ref<MeshComponent>;
   private let m_lamps: array<ref<gameLightComponent>>;
   private let m_shadeAt: Float;
   private let m_hatchAt: Float;
   private let m_parts: Int32;
-  private let m_whole: Bool;              // the ship has its fire and its camera
   private let m_seatX: Float;
   private let m_seatY: Float;
-  private let m_spin: Int32;
   private let m_active: Int32;            // 0 the player's own view, 1 the rider's, 2 outside
   private let m_moves: Int32;             // 0 not looked at yet, 1 the game moves these entities, 2 it does not know where they are
 
@@ -54,7 +51,6 @@ public class CPStage extends IScriptable {
     this.m_seatX = seatX;
     this.m_seatY = seatY;
     this.m_parts = 0;
-    this.m_whole = false;
     let spec = new StaticEntitySpec();
     spec.templatePath = CPStage.Host();
     spec.position = CPGeo.V(p.x, p.y, p.z, 1.0);
@@ -63,15 +59,21 @@ public class CPStage extends IScriptable {
     spec.tags = [n"CrystalPalace", n"CrystalPalace.Cabin"];
     this.m_cabin = GameInstance.GetStaticEntitySystem().SpawnEntity(spec);
     let foot = CPFlight.ShipFoot(p);
-    let ship = new StaticEntitySpec();
-    ship.templatePath = r"ep1\\vehicles\\special\\orbital_air_rocket_basic_01.ent";
-    ship.appearanceName = n"orbital_air_rocket_default";
-    ship.position = foot;
-    ship.orientation = CPGeo.Quat(CPFlight.ShipAxes(p));
-    ship.attached = true;
-    ship.tags = [n"CrystalPalace", n"CrystalPalace.Ship"];
-    this.m_ship = GameInstance.GetStaticEntitySystem().SpawnEntity(ship);
+    this.Ship().Make(foot, CPGeo.Quat(CPFlight.ShipAxes(p)), !p.space);
+    // what the flight will need of it is made now, out of sight
+    this.m_ship.Want(0, true);
+    this.m_ship.Want(1, true);
+    this.m_ship.Want(5, true);
+    this.m_ship.Want(p.space ? 2 : 4, true);
     CPLog("stage", s"the cabin and the ship asked for at \(CPV(foot)), the seat at \(CPF(seatX, 2)) \(CPF(seatY, 2))");
+  }
+
+  private final func Ship() -> ref<CPShip> {
+    if !IsDefined(this.m_ship) {
+      this.m_ship = new CPShip();
+      this.m_ship.Init("the ship", n"CrystalPalace.Ship", n"CrystalPalace.ShipParts");
+    }
+    return this.m_ship;
   }
 
   /// the game puts the cabin together: its parts
@@ -138,15 +140,13 @@ public class CPStage extends IScriptable {
     this.m_hatchAt = -1.0;
   }
 
-  /// ... and the ship: its fire (a cone that stands in its engines) and the camera that goes along beside it
+  /// ... and the ship: its hull (Ship.reds) and the camera that goes along beside it
   public final func OnShip(e: ref<Entity>) {
-    this.m_fire = CPStage.NewMesh(5, n"cp_fire", r"ncwe\\custom\\cp_rocket_flame_d5762d\\cp_rocket_flame_d5762d.mesh", n"default");
-    e.AddComponent(this.m_fire);
+    this.Ship().OnAssemble(e);
     this.m_chase = new CameraComponent();
     this.m_chase.name = n"cp_chase";
     this.m_chase.id = CreateCRUID(7700100991ul);
     e.AddComponent(this.m_chase);
-    this.m_whole = true;
   }
 
   public final static func Rows() -> array<Float> = [6.2, 4.2, 2.2, 0.2, -1.8, -3.8, -5.8, -7.8, -9.8, -11.8, -13.8]
@@ -160,9 +160,8 @@ public class CPStage extends IScriptable {
   public final func Describe() -> String {
     let sys = GameInstance.GetStaticEntitySystem();
     let c = sys.GetEntity(this.m_cabin);
-    let s = sys.GetEntity(this.m_ship);
-    return s"\(this.m_parts) parts in the cabin, \(ArraySize(this.m_lamps)) lamps, the rider's camera \(IsDefined(this.m_rider) ? "there" : "MISSING"), the ship's fire \(this.m_whole ? "there" : "MISSING"); cabin \(IsDefined(c) ? (c.IsAttached() ? "in the world at " + CPV(c.GetWorldPosition()) : "made, not in the world") : (sys.IsSpawning(this.m_cabin) ? "being made" : "none")), "
-      + s"ship \(IsDefined(s) ? (s.IsAttached() ? "in the world at " + CPV(s.GetWorldPosition()) : "made, not in the world") : (sys.IsSpawning(this.m_ship) ? "being made" : "none"))";
+    return s"\(this.m_parts) parts in the cabin, \(ArraySize(this.m_lamps)) lamps, the rider's camera \(IsDefined(this.m_rider) ? "there" : "MISSING"); cabin \(IsDefined(c) ? (c.IsAttached() ? "in the world at " + CPV(c.GetWorldPosition()) : "made, not in the world") : (sys.IsSpawning(this.m_cabin) ? "being made" : "none")), "
+      + this.Ship().Describe();
   }
 
   private final func Put(e: ref<Entity>, at: Vector4, turn: Quaternion) {
@@ -184,11 +183,11 @@ public class CPStage extends IScriptable {
     e.SetWorldTransform(t);
   }
 
-  /// everything at pose p; outside: the view is beside the ship (the cabin's own shell and lamps stay)
+  /// everything at pose p; outside (view 2): the view is beside the ship, and the bare cabin out of sight
   public final func Move(p: CPPose, up: Bool, t: Float, view: Int32, lookYaw: Float, lookUp: Float, calm: Float) {
     let sys = GameInstance.GetStaticEntitySystem();
     let frame = CPGeo.Axes(p.yaw, p.pitch, p.roll);
-    this.Put(sys.GetEntity(this.m_cabin), CPGeo.V(p.x, p.y, p.z, 1.0), CPGeo.Quat(frame));
+    this.Put(sys.GetEntity(this.m_cabin), CPGeo.V(p.x, p.y, view == 2 ? -3000.0 : p.z, 1.0), CPGeo.Quat(frame));
     if IsDefined(this.m_shades) && AbsF(p.shades - this.m_shadeAt) > 0.0005 {
       this.m_shadeAt = p.shades;
       this.m_shades.SetLocalPosition(CPGeo.V(0.0, 0.0, 1.2 * p.shades, 1.0));
@@ -198,19 +197,12 @@ public class CPStage extends IScriptable {
       this.m_fore.SetLocalPosition(CPGeo.V(3.605, 12.0 + 1.99 * p.hatch, 0.0, 1.0));
       this.m_aft.SetLocalPosition(CPGeo.V(3.605, 12.0 - 1.99 * p.hatch, 0.0, 1.0));
     }
-    // the ship: whole from outside; while the view is in the cabin it waits 400 m under it, never in a window
-    let foot = CPFlight.ShipFoot(p);
+    // the ship: whole from outside, on its legs over the city; while the view is in the cabin it waits under the ground, never in a window
     let axes = CPFlight.ShipAxes(p);
-    if view != 2 {
-      foot = CPGeo.V(foot.X - frame.u.X * 400.0, foot.Y - frame.u.Y * 400.0, foot.Z - frame.u.Z * 400.0, 1.0);
-    }
-    this.Put(sys.GetEntity(this.m_ship), foot, CPGeo.Quat(axes));
-    if IsDefined(this.m_fire) {
-      // off: 34 m up inside the ship; it comes out as the engines start, and flickers by a third of a turn
-      this.m_spin = (this.m_spin + 1) % 3;
-      let back = 34.0 * (1.0 - p.fire) - 1.2 * Cast<Float>(this.m_spin - 1) * p.fire;
-      this.m_fire.SetLocalPosition(CPGeo.V(0.0, 0.0, back, 1.0));
-      this.m_fire.SetLocalOrientation(CPGeo.Turn(120.0 * Cast<Float>(this.m_spin), 0.0, 0.0));
+    if view == 2 {
+      this.m_ship.Put(CPFlight.ShipFoot(p), CPGeo.Quat(axes), p.fire, p.space, !up && !p.space, up && !p.space && p.alt > 60.0, !p.space && p.alt < 0.5, !p.space);
+    } else {
+      this.m_ship.Park();
     }
     let sh = CPFlight.ShakeTurn(t, p.shake * calm);
     if IsDefined(this.m_rider) {
@@ -304,14 +296,13 @@ public class CPStage extends IScriptable {
     let sys = GameInstance.GetStaticEntitySystem();
     if IsDefined(sys) {
       sys.DespawnTagged(n"CrystalPalace.Cabin");
-      sys.DespawnTagged(n"CrystalPalace.Ship");
+      this.Ship().Gone();
     }
     this.m_rider = null;
     this.m_chase = null;
     this.m_shades = null;
     this.m_fore = null;
     this.m_aft = null;
-    this.m_fire = null;
     ArrayClear(this.m_lamps);
     this.m_parts = 0;
   }

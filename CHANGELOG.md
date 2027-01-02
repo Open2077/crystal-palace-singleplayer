@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0 (2 January 2027)
+
+- **The rocket itself.** From outside one saw a bare cabin fly. Now it is the whole ship: it stands on the mount at NCX's Tycho terminal, its lamps
+  lit, whenever V is in that part of the city; it takes off on its own engines, in its own clouds, with its trail, and comes down on its landing
+  flames. Its engines are heard for as long as they burn, on a slow machine too. In orbit its flames stand in its engines and nowhere else. And it
+  no longer slides through the ship that lies in the dock
+- **The view at the tables, the machines and the consoles stays there.** Whoever sat down to play could find himself looking at Night City from under its
+  streets, in 1.0.0 and 1.1.0 too: the game loses a camera that is shifted inside a thing that stands still. Every view has a thing of its own
+  now that is put where it looks from, and the mod looks once whether the picture really comes from there
+- **The tables by your own hand.** No buttons on the screen any more. Seated, the mouse is your hand on the felt: your chips lie before you, the
+  next one hangs over the box you point at, click and it lies there; the moves are brass plates on the table's rim. Draw the cue
+  back with the mouse and let go. The slot machines turn real reels behind a lit window
+- **VANTA//OS.** The security consoles in the monitoring office and on the maintenance level work: three lit monitors, and when you sit down a whole
+  desktop with windows to move about. The palace's 19 cameras, who passed the checkpoints, shards, a notepad, a calculator, a terminal, a
+  system monitor, the palace's own corner of the net, and SPLICE, a break-in game that pays
+- **Night City's billboards and neon.** 125 of the city's animated adverts hang in the halls and along the bridges, in cases made for them, and 22 of its neon
+  signs where one eats, drinks and plays. 64 billboards that stood there black are gone
+- **NCART without a break**: on a long ride the picture went black half way, with the game's loading screen. V's body goes along beside the train now
+- **New area names**: wide letters over a thin gold line with the station's nine levels on it, and a light that glides to the one you are on
+- **Others can walk here.** The palace has a walking map now, the thing the game's people find their way by: companions and other people that other mods
+  bring along can walk about in it, through every room. After the guide of glitchbunny0, for the multiplayer palace
+- **For other mods**: the game's fact `crystal_palace` is 1 from Orbital Air's desk until V is back in Night City, so that a mod with a flight of its
+  own from NCX can hold it back meanwhile
+- **MIT licence.** Use it, change it, pass it on; keep the copyright line and the licence with it
+- A pool break hit dead straight could push the pack for ever
+
+To update: replace the old files (the names are the same, some are new). Saves carry over.
+
 ## 1.1.0 (1 January 2027)
 
 Three wishes from the mod's page on Nexus, and what came with them. The repository has a licence now, and the mod carries it.

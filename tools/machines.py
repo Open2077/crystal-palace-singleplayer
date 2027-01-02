@@ -1,10 +1,6 @@
 """The casino's four slot machine games (Machines.reds) from the palace's own rules (crystal_palace_games/shared/slots.lua)."""
-from paths import palace, script
-from lupa import lua54
-P = palace('resources', 'crystal_palace_games', 'shared') + '/'
-L = lua54.LuaRuntime(unpack_returned_tuples=True)
-L.execute(open(P + 'slots.lua', encoding='utf-8').read())
-S = L.eval('CasinoSlots')
+from paths import script
+from themes import S, LOOKS, reel_order, icons
 def ls(v): return '[' + ', '.join(str(x) for x in v) + ']'
 W = ['''// Crystal Palace -- the slot machines' games: the four of the multiplayer palace, one for each look of the machines -- the same reels,
 // lines and pays. Written by tools/machines.py from its rules.
@@ -21,6 +17,7 @@ public class CPMachine extends IScriptable {
   public let long: array<Int32>;
   public let words: array<String>;     // the symbols: their names, what they are (0 plain, 1 stands for all, 2 scatter, 3 jackpot, 4 blank)
   public let kinds: array<Int32>;
+  public let icons: array<Int32>;      // the symbols' pieces of the drum (CPModels.Symbol)
   public let pays: array<Int32>;       // symbol * 6 + how many of it from the left: times the line's stake
   public let scatterPays: array<Int32>;  // so many scatters in view: times the whole stake, and free spins
   public let scatterFree: array<Int32>;
@@ -39,8 +36,8 @@ public class CPMachine extends IScriptable {
     return m;
   }
 ''']
-for i, id in enumerate(('neon', 'crystal', 'combat', 'jackpot')):
-    G = S.THEMES[id]; syms = sorted(G.symbols.keys(), key=lambda s: -max((G.pays[s] or {0: 0}).values(), default=0) if s in list(G.pays.keys()) else 0)
+for i, id in enumerate(LOOKS):
+    G = S.THEMES[id]; syms = reel_order(id)
     ix = {s: k for k, s in enumerate(syms)}
     def kind(s):
         d = G.symbols[s]; return 1 if d.wild else 2 if d.scatter else 3 if d.jackpot else 4 if d.blank else 0
@@ -66,6 +63,7 @@ for i, id in enumerate(('neon', 'crystal', 'combat', 'jackpot')):
     m.long = %s;
     m.words = [%s];
     m.kinds = %s;
+    m.icons = %s;
     m.pays = %s;
     m.scatterPays = %s;
     m.scatterFree = %s;
@@ -73,11 +71,12 @@ for i, id in enumerate(('neon', 'crystal', 'combat', 'jackpot')):
     m.jackpot = %s;
   }
 ''' % (i, G.name, G.tagline.replace('--', '-'), G.reels, len(list(G.lines.keys())), ls(rows), ls([x for s in strips for x in s]), ls(first), ls([len(s) for s in strips]),
-                    ', '.join('"%s"' % word.get(G.symbols[s].name, G.symbols[s].name.upper()) for s in syms), ls([kind(s) for s in syms]), ls(pays), ls(sp), ls(sf), (G.scatter.mult if G.scatter else 1), 'true' if G.jackpot else 'false'))
+                    ', '.join('"%s"' % word.get(G.symbols[s].name, G.symbols[s].name.upper()) for s in syms), ls([kind(s) for s in syms]), ls(icons(id)), ls(pays), ls(sp), ls(sf), (G.scatter.mult if G.scatter else 1), 'true' if G.jackpot else 'false'))
 W.append('''  public final func At(reel: Int32, stop: Int32) -> Int32 = this.strip[this.first[reel] + stop % this.long[reel]]
 
-  /// what a line pays, times its stake: the best of its symbol from the left (the wild standing in) and of the wilds alone
-  private final func Line(view: array<Int32>, line: Int32) -> Int32 {
+  /// what a line pays, times its stake: the best of its symbol from the left (the wild standing in) and of the wilds alone; many: with so
+  /// many of them
+  private final func Line(view: array<Int32>, line: Int32, out many: Int32) -> Int32 {
     let best = 0;
     let first = -1;
     let r = 0;
@@ -111,13 +110,45 @@ W.append('''  public final func At(reel: Int32, stop: Int32) -> Int32 = this.str
       }
       r += 1;
     }
-    if wild >= 0 { best = this.pays[wild * 6 + wilds]; }
+    if wild >= 0 {
+      best = this.pays[wild * 6 + wilds];
+      many = wilds;
+    }
     if first >= 0 && this.kinds[first] != 2 {
       let n = run;
       if this.kinds[first] == 3 && wilds > 0 { n = 0; }
-      best = Max(best, this.pays[first * 6 + n]);
+      if this.pays[first * 6 + n] > best {
+        best = this.pays[first * 6 + n];
+        many = n;
+      }
     }
     return best;
+  }
+
+  /// the places in view that won something (reel * 3 + row): the lines', three scatters and more, the jackpot's
+  public final func Won(view: array<Int32>) -> array<Int32> {
+    let out: array<Int32>;
+    let i = 0;
+    while i < this.lines {
+      let n = 0;
+      if this.Line(view, i, n) > 0 {
+        let r = 0;
+        while r < n {
+          let c = r * 3 + this.rows[i * this.reels + r];
+          if !ArrayContains(out, c) { ArrayPush(out, c); }
+          r += 1;
+        }
+      }
+      i += 1;
+    }
+    let all = this.Reckon(view);
+    i = 0;
+    while i < this.reels * 3 {
+      let kind = this.kinds[view[i]];
+      if (kind == 2 && all[1] >= 3 || kind == 3 && all[2] == 1) && !ArrayContains(out, i) { ArrayPush(out, i); }
+      i += 1;
+    }
+    return out;
   }
 
   /// everything in view reckoned: [the lines' pays together, scatters in view, the jackpot (1) or not]
@@ -125,7 +156,8 @@ W.append('''  public final func At(reel: Int32, stop: Int32) -> Int32 = this.str
     let sum = 0;
     let i = 0;
     while i < this.lines {
-      sum += this.Line(view, i);
+      let n = 0;
+      sum += this.Line(view, i, n);
       i += 1;
     }
     let scatters = 0;

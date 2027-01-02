@@ -1,4 +1,4 @@
-"""Where things are: this repository's mod, and the station's own project (not public; checked out beside this one or
+"""Where things are: this repository's mod, and the station's own project (github.com/Open2077/crystal-palace, checked out beside this one or
 where CRYSTAL_PALACE says): its world files, its data in Lua. Only the tools that write the mod's data need it."""
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +13,7 @@ os.makedirs(WORK, exist_ok=True)
 def palace(*parts):
     p = os.path.join(PALACE, *parts)
     if not os.path.exists(p):
-        raise SystemExit(f"{p} is not there: the multiplayer station's project is needed for this (it is not public): set CRYSTAL_PALACE to it")
+        raise SystemExit(f"{p} is not there: the multiplayer station's project is needed for this (github.com/Open2077/crystal-palace): set CRYSTAL_PALACE to it")
     return p
 
 

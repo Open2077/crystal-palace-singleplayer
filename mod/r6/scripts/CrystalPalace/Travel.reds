@@ -50,10 +50,12 @@ public class CPTravel extends IScriptable {
   private let m_slow: Float;
   private let m_eyeWorst: Float;
   private let m_loops: array<CName>;
+  private let m_roars: Float;            // until when the recording of the engines is loud; less than 0: it is not on
   private let m_startedAt: Float;
   private let m_row: Float;            // the seat's row (metres along the cabin)
   private let m_tries: Int32;          // how often the cabin was asked for
   private let m_askedAt: Float;
+  private let m_clouds: Bool;          // the clouds round the mount have been set off
 
   public final func Init(sys: ref<CPSystem>) {
     this.sys = sys;
@@ -71,6 +73,12 @@ public class CPTravel extends IScriptable {
   public final func Flying() -> Bool = this.m_state == 3
   public final func State() -> Int32 = this.m_state
   public final func Clock() -> Float = this.m_t
+
+  /// the rocket is this journey's (Ship.reds: the one that stands on NCX's mount makes room): on the way up from the boarding on, on the
+  /// way down until it has landed
+  public final func ShipTaken() -> Bool = this.m_ride && this.m_state > 0 && (this.m_up ? this.m_state >= 2 : this.m_state < 4)
+  /// ... and how it stands there
+  public final func Stands() -> CPPose = this.m_way.Clear(true, -12.0)
 
   public final static func Terminal() -> Vector4 = CPGeo.V(-3576.3, 383.35, 32.12, 1.0)
   /// ... and where you come in from the gate: at the desk
@@ -107,6 +115,7 @@ public class CPTravel extends IScriptable {
     this.m_jumped = false;
     this.m_veil = 0;
     this.m_cue = 0;
+    this.m_roars = -1.0;
     this.m_floorAt = -1.0;
     this.m_pinnedAt = -1.0;
     this.m_skipAt = -10.0;
@@ -114,6 +123,7 @@ public class CPTravel extends IScriptable {
     this.m_slow = 0.0;
     this.m_eyeWorst = 0.0;
     this.m_startedAt = this.sys.Now();
+    this.m_clouds = false;
     this.Marks();
     this.Cues();
     this.sys.Hold(true);
@@ -170,6 +180,8 @@ public class CPTravel extends IScriptable {
 
   private final func Hush(ev: CName) {
     if CPTravel.Own(ev) { CPVoice.Stop(ev); } else { GameObject.StopSoundEvent(this.sys.Player(), ev); }
+    // (the wind has an end of its own)
+    if Equals(ev, n"lcm_falling_wind_loop") { GameObject.PlaySoundEvent(this.sys.Player(), n"lcm_falling_wind_loop_end"); }
   }
 
   private final func Quiet() {
@@ -189,15 +201,39 @@ public class CPTravel extends IScriptable {
     ArrayPush(this.m_cues, c);
   }
 
-  /// the palace's own sounds of its rocket, each in its time -- and without them the game's own of its rocket and its shuttle
+  /// The palace's own sounds of its rocket, each in its time -- and without them the game's own of its rocket and its shuttle.
+  /// Those were measured, second by second: the launch roars for eighteen seconds and is gone after twenty-four, so a second one takes over while
+  /// the engines burn, and it is stopped as they stop. All that has to last is of the kind that is heard wherever the listener is: a sound that
+  /// hangs on V's body, which stays behind, is lost a hundred metres up. The jump between the city and the orbit silences everything: what goes
+  /// on after it is asked for again.
+  private final static func Roar() -> CName = n"q306_sc_11_rocket_launch"
+
+  /// for how many seconds a recording of the engines is heard in full; 0: it is of something else
+  private final static func Loud(event: CName) -> Float {
+    switch event {
+      case n"q306_sc_11_rocket_launch": return 14.8;
+      case n"q306_sc_11_rocket_startup": return 5.6;
+      case n"cp_rocket_launch": return 36.5;
+      case n"cp_rocket_burn": return 13.5;
+      case n"cp_rocket_landing": return 33.5;
+    }
+    return 0.0;
+  }
+
   private final func Cues() {
     ArrayClear(this.m_cues);
+    let jump = this.m_up ? CPFlight.JumpUp() : CPFlight.JumpDown();
+    let roar = CPTravel.Roar();
+    let cabin = n"amb_q203_space_shuttle_cockpit";
     if CPVoice.There() {
-      this.Cue(-20.0, n"amb_q203_space_shuttle_cockpit", false);
+      this.Cue(-20.0, cabin, false);
       if this.m_up {
         this.Cue(-10.0, n"cp_rocket_count", false);
         this.Cue(-3.4, n"cp_rocket_launch", false);
-        this.Cue(CPFlight.JumpUp() + 4.0, n"cp_rocket_cabin", false);
+        this.Cue(jump, roar, true);
+        this.Cue(jump, cabin, true);
+        this.Cue(jump + 2.0, cabin, false);
+        this.Cue(jump + 4.0, n"cp_rocket_cabin", false);
         this.Cue(51.0, n"cp_rocket_thrusters", false);
         this.Cue(65.0, n"cp_rocket_shades", false);
         this.Cue(74.0, n"cp_rocket_thrusters", false);
@@ -210,37 +246,50 @@ public class CPTravel extends IScriptable {
         this.Cue(12.3, n"cp_rocket_shades", false);
         this.Cue(14.0, n"cp_rocket_thrusters", false);
         this.Cue(26.6, n"cp_rocket_burn", false);
-        this.Cue(CPFlight.JumpDown() + 0.5, n"cp_rocket_landing", false);
+        this.Cue(jump, roar, true);
+        this.Cue(jump, cabin, true);
+        this.Cue(jump + 0.5, n"cp_rocket_landing", false);
+        this.Cue(jump + 2.0, cabin, false);
+        this.Cue(70.5, roar, true);
       }
       return;
     }
+    this.Cue(-20.0, cabin, false);
     if this.m_up {
-      this.Cue(-20.0, n"amb_q203_space_shuttle_cockpit", false);
       this.Cue(-11.0, n"q306_sc_11_rocket_pad_idle", false);
       this.Cue(-10.0, n"q306_sc_11_rocket_capsule_door_closing", false);
       this.Cue(-7.0, n"q306_sc_11_rocket_capsule_arm_moving", false);
       this.Cue(-4.0, n"q306_sc_11_rocket_startup", false);
-      this.Cue(-0.4, n"q306_sc_11_rocket_launch", false);
+      this.Cue(-0.4, roar, false);
       this.Cue(0.0, n"q306_sc_11_rocket_pad_idle", true);
-      this.Cue(33.5, n"q306_sc_11_rocket_launch", true);
-      this.Cue(34.5, n"mus_q203_in_the_shuttle", false);
+      this.Cue(jump, roar, true);
+      this.Cue(jump, cabin, true);
+      this.Cue(jump + 2.0, cabin, false);
+      this.Cue(jump + 2.5, n"mus_q203_in_the_shuttle", false);
       this.Cue(51.0, n"q301_sc_03_sf1_thrusters", false);
       this.Cue(74.0, n"q301_sc_03_sf1_thrusters", false);
       this.Cue(82.85, n"q306_sc_11_rocket_capsule_locks_up", false);
       this.Cue(83.5, n"q203_sc_06_decompression_steam", false);
       this.Cue(84.0, n"dev_doors_space_shuttle_open", false);
     } else {
-      this.Cue(-20.0, n"amb_q203_space_shuttle_cockpit", false);
       this.Cue(-8.0, n"dev_doors_space_shuttle_close", false);
       this.Cue(-0.2, n"q306_sc_11_rocket_capsule_locks_up", false);
       this.Cue(0.6, n"q301_sc_03_sf1_thrusters", false);
       this.Cue(14.0, n"q301_sc_03_sf1_thrusters", false);
-      this.Cue(26.6, n"q306_sc_11_rocket_startup", false);
-      this.Cue(35.6, n"mq003_sc_03_orbital_pod_falling", false);
-      this.Cue(41.5, n"mq003_sc_03_orbital_pod_falling", true);
-      this.Cue(50.6, n"q306_sc_02_rocket_landing_engine", false);
-      this.Cue(52.0, n"q306_sc_02_rocket_landing_rattle", false);
+      this.Cue(25.4, n"q306_sc_11_rocket_startup", false);
+      this.Cue(26.9, roar, false);
+      this.Cue(34.8, n"q301_sc_03_sf1_descend_to_crash", false);
+      this.Cue(jump, roar, true);
+      this.Cue(jump, cabin, true);
+      // down through the air: the wind, the hull shaking, then the engines until the legs stand
+      this.Cue(jump + 0.5, n"lcm_falling_wind_loop", false);
+      this.Cue(jump + 2.0, cabin, false);
+      this.Cue(jump + 2.4, n"q301_sc_03_sf1_descend_to_crash", false);
+      this.Cue(50.7, roar, false);
+      this.Cue(67.6, n"q306_sc_11_rocket_launch_pad", false);
+      this.Cue(69.6, n"lcm_falling_wind_loop", true);
       this.Cue(70.0, n"mq003_sc_03_orbital_pod_landing", false);
+      this.Cue(70.5, roar, true);
     }
   }
 
@@ -394,7 +443,7 @@ public class CPTravel extends IScriptable {
         }
         this.sys.Hold(false);
         screen.VeilsOff(1.2);
-        screen.Area(this.m_place, this.m_placeSub);
+        screen.Area(this.m_place, this.m_placeSub, CPScreen.Level(this.m_placeSub, this.m_to.Z));
         this.sys.Arrived(this.m_up);
         CPLog("travel", s"arrived after \(CPF(now - this.m_startedAt, 1)) s: \(this.m_frames) frames in flight, the longest \(CPF(this.m_slow * 1000.0)) ms, the eye at most \(CPF(this.m_eyeWorst, 3)) m off its seat");
         this.Go(6);
@@ -419,9 +468,9 @@ public class CPTravel extends IScriptable {
     let step = this.m_dt;
     this.m_frames += 1;
     if dt > this.m_slow { this.m_slow = dt; }
-    // behind the clouds: the ship waits until the station (or the city) has come in
+    // behind the clouds: the ship waits until the station (or the city) has come in -- before any of the sounds of what comes then
     let held = false;
-    if this.m_t < jump + 1.9 && this.m_t + step >= jump + 1.9 {
+    if this.m_t < jump + 0.4 && this.m_t + step >= jump + 0.4 {
       let ready = this.Settle(this.Resting(), this.RestingYaw(), now);
       if !ready && now - this.m_since < 12.0 {
         held = true;
@@ -455,6 +504,12 @@ public class CPTravel extends IScriptable {
       this.m_stage.See(view == 2 ? 2 : 1);
     }
     this.m_stage.Move(p, this.m_up, t, view, this.m_lookYaw, this.m_lookUp, this.m_calm);
+    // the clouds round the mount, from the window too: as the engines start, and for the last seconds down
+    if !this.m_clouds && (this.m_up ? t > -3.0 && t < 20.0 : t > end - 7.0) {
+      this.m_clouds = true;
+      CPShip.Clouds(this.m_up ? "the engines start" : "the landing");
+      this.sys.Mount().CloudsSince(now);
+    }
     if view == 0 {
       // the eye against its seat, as the game has them now
       let a = CPGeo.Axes(p.yaw, p.pitch, p.roll);
@@ -468,13 +523,30 @@ public class CPTravel extends IScriptable {
     }
     while this.m_cue < ArraySize(this.m_cues) && t >= this.m_cues[this.m_cue].at {
       let c = this.m_cues[this.m_cue];
+      CPLog("travel", s"\(CPF(t, 1)) s: \(c.stop ? "no more" : "sound") \(NameToString(c.event))");
       if c.stop {
         this.Hush(c.event);
+        ArrayRemove(this.m_loops, c.event);
       } else {
         this.Sound(c.event);
         ArrayPush(this.m_loops, c.event);
       }
+      if c.stop {
+        if Equals(c.event, CPTravel.Roar()) { this.m_roars = -1.0; }
+      } else {
+        let loud = CPTravel.Loud(c.event);
+        if loud > 0.0 { this.m_roars = now + loud; }
+      }
       this.m_cue += 1;
+    }
+    // the game's recording of the engines is loud for eighteen seconds (of their start: for six; the voice pack's are as long as the flight): it is
+    // started anew before, for as long as they burn -- by the clock on the wall, for on a slow machine the flight takes longer than its own clock
+    // says, and a recording does not wait
+    if this.m_roars >= 0.0 && p.fire > 0.3 && now > this.m_roars {
+      CPLog("travel", s"\(CPF(t, 1)) s: the engines go on");
+      this.Sound(CPTravel.Roar());
+      if !ArrayContains(this.m_loops, CPTravel.Roar()) { ArrayPush(this.m_loops, CPTravel.Roar()); }
+      this.m_roars = now + 14.8;
     }
     this.Words(p, t, end, now);
     if t >= end + 2.6 {

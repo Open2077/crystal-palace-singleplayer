@@ -15,6 +15,7 @@ public class CPCameras extends IScriptable {
   private let m_host: EntityID;
   private let m_eye: ref<CameraComponent>;
   private let m_leave: Bool;
+  private let m_desk: Bool;             // asked for at a security console: C goes back to its desktop (Vanta.reds)
 
   public final func Open() -> Bool = this.m_phase > 0
 
@@ -53,8 +54,43 @@ public class CPCameras extends IScriptable {
     return c.kind == 0 ? s"\(c.name): clothes" : s"\(c.name): your outfits";
   }
 
+  /// the n-th camera for somebody at a console
+  public final func Watch(n: Int32) {
+    this.m_at = n;
+    this.Show();
+    this.m_desk = true;
+  }
+
+  public final func At() -> Int32 = this.m_at
+
+  /// (the self-test) a look from one place at another; V stays where they are
+  public final func Look(name: String, at: Vector4, to: Vector4, fov: Float) {
+    let d = this.Data();
+    let c: CPLens;
+    c.id = "TEST";
+    c.name = name;
+    c.at = at;
+    c.yaw = CPGeo.Atan2(at.X - to.X, to.Y - at.Y);
+    c.pitch = CPGeo.Atan2(to.Z - at.Z, CPGeo.Dist2D(at.X, at.Y, to.X, to.Y));
+    c.fov = fov;
+    c.stand = this.sys.Player().GetWorldPosition();
+    c.facing = this.sys.Player().GetWorldYaw();
+    ArrayPush(d.lenses, c);
+    this.m_at = ArraySize(d.lenses) - 1;
+    this.Show();
+  }
+
+  /// ... and back, the place forgotten
+  public final func LookDone() {
+    this.Stop();
+    let d = this.Data();
+    if ArraySize(d.lenses) > 19 { ArrayErase(d.lenses, ArraySize(d.lenses) - 1); }
+    this.m_at = 0;
+  }
+
   public final func Show() {
     let v = this.sys.Player();
+    this.m_desk = false;
     this.Data();
     this.m_home = v.GetWorldPosition();
     this.m_homeYaw = v.GetWorldYaw();
@@ -144,6 +180,10 @@ public class CPCameras extends IScriptable {
         this.sys.Root(false);
         this.sys.Screen().Veil(0, 0.0, 0.5);
         this.sys.Wake();
+        if this.m_desk {
+          this.m_desk = false;
+          this.sys.Vanta().Again();
+        }
         break;
     }
   }
@@ -151,7 +191,7 @@ public class CPCameras extends IScriptable {
   private final func Draw() {
     let c = this.m_data.lenses[this.m_at];
     let none: array<String>;
-    this.sys.Screen().Side(s"\(c.id)   LIVE", c.name, none, none, none, -1, "A / D  the camera before, the next      C  back to the office");
+    this.sys.Screen().Side(s"\(c.id)   LIVE", c.name, none, none, none, -1, s"A / D  the camera before, the next      C  back to \(this.m_desk ? "the console" : "the office")");
   }
 
   public final func Key(k: EInputKey) {

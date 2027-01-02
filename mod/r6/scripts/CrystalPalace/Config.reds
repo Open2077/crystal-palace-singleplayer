@@ -10,6 +10,9 @@ public abstract class CPConfig {
   // guests and staff aboard: how many at once around you at most (0: an empty palace; each one costs a little frame rate)
   public final static func People() -> Int32 = 34
 
+  // ... and how near they are brought in (metres)
+  public final static func PeopleRange() -> Float = 45.0
+
   // NCART between two stops of a line: a ride in the train (false: a short cut)
   public final static func Trains() -> Bool = true
 
@@ -25,6 +28,6 @@ public abstract class CPConfig {
   // the makers' test kit: a while after a save is loaded the self-test starts by itself, and the game quits when it is done
   public final static func AutoTest() -> Bool = false
 
-  // ... and how near they are brought in (metres)
-  public final static func PeopleRange() -> Float = 45.0
+  // ... the short way round: the machines, the tables, a console, the train, the rocket down and up
+  public final static func ShortTest() -> Bool = false
 }

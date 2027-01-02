@@ -1,7 +1,7 @@
 // Crystal Palace -- what lies on the casino's tables, and the view of it: cards dealt from the shoe, chips sliding to their bets, the
 // winnings beside them, roulette's wheel and its ball dropping into the number drawn, craps' dice thrown and tumbling to a stop, the
-// puck -- the multiplayer palace's own models in the multiplayer palace's own places (Felts.reds). Sit down, and the view goes over
-// your shoulder onto the felt (V: from above, from the side).
+// puck -- the multiplayer palace's own models in the multiplayer palace's own places (Felts.reds). Sit down, and the view goes to your
+// own eyes over your hands (Rims.reds; V: from above, across from you, the whole table).
 module CrystalPalace
 
 /// one thing on a table: an entity of the game's own with one model
@@ -17,6 +17,8 @@ public class CPItem extends IScriptable {
   public let free: Bool;               // moved by its game's own hand (the wheel, the ball, the dice)
   public let at: Vector4;              // now, in the world
   public let yaw: Float;
+  public let pitch: Float;
+  public let roll: Float;
   public let from: Vector4;
   public let fromYaw: Float;
   public let to: Vector4;
@@ -33,12 +35,14 @@ public class CPFelt extends IScriptable {
   public let sys: wref<CPSystem>;
   private let m_felts: ref<CPFelts>;
   private let m_items: array<ref<CPItem>>;
+  private let m_own: array<ref<CPItem>>;  // what V's hand plays with (Palm.reds), the machines' reels: each moved by who made it
   private let m_table: Int32;           // the table V sits at; -1 none
   private let m_seat: Int32;
   private let m_place: CPFeltPlace;
-  private let m_host: EntityID;         // the entity with the views
+  private let m_eye: ref<CPEye>;        // the view of the table (Eye.reds)
   private let m_hostAt: Float;
-  private let m_eye: ref<CameraComponent>;
+  private let m_openAt: Float;          // when it opened; it is looked at once: does the picture really come from there?
+  private let m_looked: Bool;
   private let m_eyeAt: Vector4;         // where it is and what it looks at: now, from, to
   private let m_eyeOn: Vector4;
   private let m_eyeFov: Float;
@@ -50,8 +54,8 @@ public class CPFelt extends IScriptable {
   private let m_toFov: Float;
   private let m_swing: Float;           // how far it has come; 1 it stands
   private let m_swings: Float;          // in so many seconds
-  private let m_view: Int32;            // V's choice: 0 over the shoulder, 1 from above, 2 from the side
-  private let m_shot: Int32;            // what is shown: 0 .. 2, 3 the wheel, 4 the dice
+  private let m_view: Int32;            // V's choice: 0 V's own eyes over the hands, 1 from above, 2 from across, 3 the whole table
+  private let m_shot: Int32;            // what is shown: 0 .. 3, 4 the wheel, 5 the dice
   private let m_on: Bool;
   // roulette: a spin
   private let m_spin: Float;            // seconds into it; -1 none
@@ -70,6 +74,8 @@ public class CPFelt extends IScriptable {
 
   public final func Init(sys: ref<CPSystem>) {
     this.sys = sys;
+    this.m_eye = new CPEye();
+    this.m_eye.Init(n"CrystalPalace.Felt");
     this.m_table = -1;
     this.m_spin = -1.0;
     this.m_roll = -1.0;
@@ -80,6 +86,9 @@ public class CPFelt extends IScriptable {
   public final func Tables() -> ref<CPFelts> = this.m_felts
   public final func Place() -> CPFeltPlace = this.m_place
   public final func Seat() -> Int32 = this.m_seat
+  public final func Kind() -> Int32 = this.m_place.kind
+  public final func Least() -> Int32 = this.m_place.least
+  public final func Most() -> Int32 = this.m_place.most
   public final func Seated() -> Bool = this.m_table >= 0
   public final func Busy() -> Bool {
     if this.m_table >= 0 { return true; }
@@ -107,6 +116,18 @@ public class CPFelt extends IScriptable {
     return best;
   }
 
+  /// (the self-test) where V stands to sit down at a table's first seat, and the way they look
+  public final func BySeat(table: Int32) -> Vector4 {
+    let t = this.m_felts.tables[table];
+    let m = CPFelt.Middle(t.kind);
+    let q = CPFelts.Seats(t.kind);
+    let far = MaxF(CPGeo.Dist2D(q[0], q[1], m.X, m.Y), 0.1);
+    let p = CPFelt.Out(t, q[0] + (q[0] - m.X) / far * 0.5, q[1] + (q[1] - m.Y) / far * 0.5, 0.03);
+    let o = CPFelt.Out(t, m.X, m.Y, 0.0);
+    p.W = CPGeo.Atan2(p.X - o.X, o.Y - p.Y);
+    return p;
+  }
+
   // ------------------------------------------------------------------ places: a table's own frame, and the world
   public final static func Out(t: CPFeltPlace, x: Float, y: Float, z: Float) -> Vector4 {
     let a = CPGeo.Rad(t.yaw);
@@ -132,7 +153,7 @@ public class CPFelt extends IScriptable {
     let spec = new StaticEntitySpec();
     spec.templatePath = CPStage.Host();
     spec.position = it.at;
-    spec.orientation = CPGeo.Turn(it.yaw, 0.0, 0.0);
+    spec.orientation = CPGeo.Turn(it.yaw, it.pitch, it.roll);
     spec.attached = true;
     spec.tags = [n"CrystalPalace", n"CrystalPalace.Item", StringToName(s"cpm.\(it.model)"), StringToName(s"cps.\(RoundF(it.size * 100.0))")];
     it.id = GameInstance.GetStaticEntitySystem().SpawnEntity(spec);
@@ -174,6 +195,8 @@ public class CPFelt extends IScriptable {
   private final func Set(it: ref<CPItem>, at: Vector4, yaw: Float, pitch: Float, roll: Float) {
     it.at = at;
     it.yaw = yaw;
+    it.pitch = pitch;
+    it.roll = roll;
     let e = GameInstance.GetStaticEntitySystem().GetEntity(it.id);
     if IsDefined(e) && e.IsAttached() {
       let t: WorldTransform;
@@ -237,6 +260,35 @@ public class CPFelt extends IScriptable {
       }
     }
     it.want = true;
+  }
+
+  /// a thing of V's own hand on this table: it stays until Away, and moves when Put says so
+  public final func Own(model: Int32, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) -> ref<CPItem> {
+    let it = new CPItem();
+    it.key = -1;
+    it.model = model;
+    it.size = 1.0;
+    it.free = true;
+    it.u = 1.0;
+    it.at = CPFelt.Out(this.m_place, x, y, z);
+    it.yaw = CPGeo.Wrap(this.m_place.yaw + yaw);
+    it.pitch = pitch;
+    ArrayPush(this.m_own, it);
+    this.Ask(it);
+    return it;
+  }
+
+  public final func Put(it: ref<CPItem>, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) {
+    let at = CPFelt.Out(this.m_place, x, y, z);
+    let way = CPGeo.Wrap(this.m_place.yaw + yaw);
+    if AbsF(at.X - it.at.X) + AbsF(at.Y - it.at.Y) + AbsF(at.Z - it.at.Z) > 0.00005 || AbsF(CPGeo.Wrap(way - it.yaw)) + AbsF(pitch - it.pitch) > 0.005 { this.Set(it, at, way, pitch, 0.0); }
+  }
+
+  public final func Away(it: ref<CPItem>) {
+    if ArrayContains(this.m_own, it) {
+      ArrayRemove(this.m_own, it);
+      GameInstance.GetStaticEntitySystem().DespawnEntity(it.id);
+    }
   }
 
   /// what follows is all that lies on V's table; Done() clears the rest away
@@ -308,35 +360,76 @@ public class CPFelt extends IScriptable {
     }
     this.Dress(table, false);
     ArrayRemove(this.m_round, table);
-    this.m_view = this.m_place.kind == 6 ? 1 : 0;
-    this.m_shot = this.m_view;
-    this.m_on = false;
-    this.m_swing = 1.0;
-    let spec = new StaticEntitySpec();
-    spec.templatePath = CPStage.Host();
-    spec.position = CPGeo.V(this.m_place.x, this.m_place.y, this.m_place.z, 1.0);
-    spec.orientation = CPGeo.Turn(0.0, 0.0, 0.0);
-    spec.attached = true;
-    spec.tags = [n"CrystalPalace", n"CrystalPalace.Felt"];
-    this.m_host = GameInstance.GetStaticEntitySystem().SpawnEntity(spec);
-    this.m_hidden = false;
-    this.m_hostAt = this.sys.Now();
-    CPLog("felt", s"seat \(this.m_seat + 1) at table \(table), kind \(this.m_place.kind), \(CPFelts.Room(this.m_place.room)), at \(CPV(spec.position))");
+    this.Settle();
   }
 
+  /// at a slot machine: V's stool, which game it is, and the way the machine faces
+  public final func SitAt(stool: Vector4, yaw: Float) {
+    this.Rise();
+    this.m_table = 100000;
+    let far = CPFelts.Seats(7);
+    let a = CPGeo.Rad(yaw);
+    this.m_place.kind = 7;
+    this.m_place.eye = 1.40;
+    this.m_place.x = stool.X + SinF(a) * far[1];
+    this.m_place.y = stool.Y - CosF(a) * far[1];
+    this.m_place.z = stool.Z;
+    this.m_place.yaw = yaw;
+    this.m_place.least = 10;
+    this.m_place.most = 2000;
+    this.m_place.room = 0;
+    this.m_seat = 0;
+    this.Settle();
+  }
+
+  /// at one of the security consoles (Vanta.reds): its own spot on the floor, and which way its person looks back at the desk from
+  public final func Before(at: Vector4, yaw: Float) {
+    this.Rise();
+    this.m_table = 100001;
+    this.m_place.kind = 8;
+    this.m_place.eye = 1.22;
+    this.m_place.x = at.X;
+    this.m_place.y = at.Y;
+    this.m_place.z = at.Z;
+    this.m_place.yaw = yaw;
+    this.m_place.least = 0;
+    this.m_place.most = 0;
+    this.m_place.room = 0;
+    this.m_seat = 0;
+    this.Settle();
+  }
+
+  /// the view stands where it is to stand
+  public final func Still() -> Bool = this.m_on && this.m_swing >= 1.0
+
+  private final func Settle() {
+    this.m_view = 0;
+    this.m_shot = 0;
+    this.m_on = false;
+    this.m_swing = 1.0;
+    this.m_looked = false;
+    this.m_hidden = false;
+    this.m_goneAt = 0.0;
+    this.m_hostAt = this.sys.Now();
+    let look: Vector4;
+    let fov: Float;
+    this.m_eyeAt = this.Shot(0, look, fov);
+    this.m_eyeOn = look;
+    this.m_eyeFov = fov;
+    this.m_eye.Make(this.m_eyeAt, this.Yaw(), this.Pitch(), fov);
+    CPLog("felt", s"seat \(this.m_seat + 1) at table \(this.m_table), kind \(this.m_place.kind), \(CPFelts.Room(this.m_place.room)), at \(CPV(CPGeo.V(this.m_place.x, this.m_place.y, this.m_place.z, 1.0))); the view from \(CPV(this.m_eyeAt))");
+  }
+
+  /// the game puts the view's empty thing together
   public final func OnFelt(e: ref<Entity>) {
-    let c = new CameraComponent();
-    c.name = n"cp_felt";
-    c.id = CreateCRUID(7700100994ul);
-    e.AddComponent(c);
-    this.m_eye = c;
+    this.m_eye.OnAssemble(e);
   }
 
   public final func Rise() {
     if this.m_table < 0 {
       return;
     }
-    if this.m_on && IsDefined(this.m_eye) { this.m_eye.Deactivate(0.5, false); }
+    this.m_eye.Shut(0.5);
     if this.m_hidden {
       this.m_hidden = false;
       this.sys.Unseen(false);
@@ -350,6 +443,11 @@ public class CPFelt extends IScriptable {
       if this.m_items[i].key < 9000000 { this.Drop(i); }
       i -= 1;
     }
+    i = ArraySize(this.m_own) - 1;
+    while i >= 0 {
+      this.Away(this.m_own[i]);
+      i -= 1;
+    }
     this.m_goneAt = this.sys.Now();
   }
 
@@ -357,10 +455,25 @@ public class CPFelt extends IScriptable {
   private let m_hidden: Bool;           // V's body is out of the picture
 
   // ------------------------------------------------------------------ the views
-  /// where a view stands and what it looks at (the multiplayer palace's own shots)
+  /// where a view stands and what it looks at (the multiplayer palace's own shots: its client/camera.lua)
   private final func Shot(which: Int32, out look: Vector4, out fov: Float) -> Vector4 {
+    let at = this.Stand(which, look, fov);
+    // (the views are made for 16:9; a picture less wide than that -- 16:10, 4:3 -- shows as much to the sides and more above and below)
+    let wide = this.sys.Screen().Aspect();
+    if wide < 0.5 { wide = 1.7778; }
+    fov = 2.0 * CPGeo.Atan2(TanF(CPGeo.Rad(fov) * 0.5) * MaxF(1.0, MinF(1.5, 1.7778 / wide)), 1.0);
+    return at;
+  }
+
+  private final func Stand(which: Int32, out look: Vector4, out fov: Float) -> Vector4 {
     let t = this.m_place;
     let k = t.kind;
+    if k == 8 {
+      // up to the console's middle monitor (the multiplayer palace's open77_vantaos/shared/config.lua: desk)
+      look = CPFelt.Out(t, 0.0, -0.50, 1.2175);
+      fov = 45.0;
+      return CPFelt.Out(t, 0.0, 0.42, 1.2275);
+    }
     let mid = CPFelt.Middle(k);
     let c = CPFelt.Out(t, mid.X, mid.Y, mid.Z);
     let q = CPFelts.Seats(k);
@@ -372,62 +485,88 @@ public class CPFelt extends IScriptable {
     dy = dy / d;
     let rx = dy;
     let ry = -dx;
-    let eye = t.z + (k == 2 || k == 4 || k == 6 ? 1.62 : 1.22);
+    let eye = t.z + t.eye;
     let big = k == 4 || k == 5;
-    if which == 3 {
+    if which == 0 {
+      // V's own eyes over the hands: every seat's, found so that all V plays with is in the picture
+      let a = CPRims.Of(k);
+      let long = RoundF(a[0]) * 5 + RoundF(a[1]) * 3 + 6;
+      let n = 2 + (this.m_seat + 1) * long - 6;
+      look = CPFelt.Out(t, a[n + 3], a[n + 4], a[n + 5]);
+      fov = CPRims.Fov(k);
+      return CPFelt.Out(t, a[n], a[n + 1], a[n + 2]);
+    }
+    if which == 4 {
       let w = CPFelts.WheelSet();
       let h = CPFelt.Out(t, w[0], w[1], w[2]);
       look = CPGeo.V(h.X, h.Y, h.Z + 0.05, 1.0);
       fov = 48.0;
       return CPGeo.V(h.X - dx * 0.38, h.Y - dy * 0.38, h.Z + 0.95, 1.0);
     }
-    if which == 4 {
+    if which == 5 {
       let p = CPFelts.Dice();
       let n = ArraySize(p) - 9;
       look = CPFelt.Out(t, (p[n] + p[n + 1]) * 0.5, (p[n + 2] + p[n + 3]) * 0.5, p[n + 5]);
       fov = 46.0;
       return CPGeo.V(look.X - dx * 0.62, look.Y - dy * 0.62, look.Z + 0.92, 1.0);
     }
+    if k == 7 {
+      // a slot machine: what pays, from the side, the bank
+      if which == 1 {
+        let r = CPRims.Drums();
+        look = CPFelt.Out(t, 0.0, r[8], r[9]);
+        fov = r[10];
+        return CPFelt.Out(t, 0.0, r[6], r[7]);
+      }
+      if which == 2 {
+        look = CPGeo.V(c.X, c.Y, c.Z + 0.3, 1.0);
+        fov = 50.0;
+        return CPGeo.V(c.X - dx * 1.2 + rx * 1.1, c.Y - dy * 1.2 + ry * 1.1, c.Z + 0.45, 1.0);
+      }
+      look = CPGeo.V(c.X, c.Y, c.Z + 0.1, 1.0);
+      fov = 52.0;
+      return CPGeo.V(s.X - dx * 1.3 - rx * 1.6, s.Y - dy * 1.3 - ry * 1.6, eye + 0.9, 1.0);
+    }
     if k == 6 {
+      // pool: every view goes under the lamp: along the table from its head, from across, from a corner
       let ax = CPFelt.Out(t, 1.0, 0.0, 0.0);
       let lx = ax.X - t.x;
       let ly = ax.Y - t.y;
       if which == 1 {
-        look = CPGeo.V(c.X, c.Y, c.Z, 1.0);
-        fov = 64.0;
-        return CPGeo.V(c.X - dx * 0.35, c.Y - dy * 0.35, c.Z + 2.55, 1.0);
+        look = CPGeo.V(c.X - lx * 0.10, c.Y - ly * 0.10, c.Z, 1.0);
+        fov = 48.0;
+        return CPGeo.V(c.X - lx * 2.60 - dx * 0.78, c.Y - ly * 2.60 - dy * 0.78, c.Z + 0.95, 1.0);
       }
       if which == 2 {
-        look = c;
+        look = CPGeo.V(c.X + dx * 0.2, c.Y + dy * 0.2, c.Z - 0.1, 1.0);
         fov = 58.0;
-        return CPGeo.V(c.X - lx * 2.9 - dx * 1.5, c.Y - ly * 2.9 - dy * 1.5, c.Z + 1.8, 1.0);
+        return CPGeo.V(c.X + dx * 1.73, c.Y + dy * 1.73, c.Z + 1.45, 1.0);
       }
-      look = CPGeo.V(c.X + dx * 0.35, c.Y + dy * 0.35, c.Z, 1.0);
-      fov = 62.0;
-      return CPGeo.V(s.X - dx * 0.55, s.Y - dy * 0.55, c.Z + 1.85, 1.0);
+      look = c;
+      fov = 50.0;
+      return CPGeo.V(c.X - lx * 2.5 - dx * 1.6, c.Y - ly * 2.5 - dy * 1.6, c.Z + 1.35, 1.0);
     }
     if which == 1 {
       look = CPGeo.V(c.X + dx * 0.05, c.Y + dy * 0.05, c.Z, 1.0);
       fov = big ? 62.0 : 55.0;
-      return CPGeo.V(c.X - dx * 0.30, c.Y - dy * 0.30, c.Z + (big ? 2.7 : 2.1), 1.0);
+      return CPGeo.V(c.X - dx * 0.30, c.Y - dy * 0.30, c.Z + (big ? 3.4 : 2.45), 1.0);
     }
     if which == 2 {
-      let a = CPGeo.Rad(38.0);
-      let wx = dx * CosF(a) - dy * SinF(a);
-      let wy = dx * SinF(a) + dy * CosF(a);
-      let far = big ? 3.2 : 2.5;
-      look = c;
-      fov = 58.0;
-      return CPGeo.V(c.X - wx * far, c.Y - wy * far, c.Z + (big ? 1.9 : 1.6), 1.0);
+      look = CPGeo.V(s.X, s.Y, c.Z + 0.15, 1.0);
+      fov = 52.0;
+      return CPGeo.V(c.X + dx * (big ? 1.9 : 1.45), c.Y + dy * (big ? 1.9 : 1.45), eye + 0.35, 1.0);
     }
-    let back = k == 5 ? 0.55 : 0.42;
-    look = CPGeo.V(s.X + dx * d * 0.62, s.Y + dy * d * 0.62, c.Z, 1.0);
+    let a = CPGeo.Rad(38.0);
+    let wx = dx * CosF(a) - dy * SinF(a);
+    let wy = dx * SinF(a) + dy * CosF(a);
+    let far = big ? 3.6 : 2.9;
+    look = c;
     fov = 58.0;
-    return CPGeo.V(s.X - dx * back + rx * 0.12, s.Y - dy * back + ry * 0.12, eye + 0.48, 1.0);
+    return CPGeo.V(c.X - wx * far, c.Y - wy * far, c.Z + (big ? 2.4 : 1.9), 1.0);
   }
 
   /// the middle of a felt, in its own frame
-  private final static func Middle(kind: Int32) -> Vector4 {
+  public final static func Middle(kind: Int32) -> Vector4 {
     let a: array<Float>;
     switch kind {
       case 0: a = CPFelts.JackA(); return CPGeo.V(a[ArraySize(a) - 2], a[ArraySize(a) - 1], 0.813, 1.0);
@@ -436,12 +575,86 @@ public class CPFelt extends IScriptable {
       case 3: a = CPFelts.Punto(); return CPGeo.V(a[ArraySize(a) - 2], a[ArraySize(a) - 1], 0.813, 1.0);
       case 4: return CPGeo.V(0.0, 0.0, 0.7285, 1.0);
       case 5: return CPGeo.V(0.0, 0.0, 0.745, 1.0);
+      case 7: return CPGeo.V(0.0, 0.0, 1.3, 1.0);
     }
     return CPGeo.V(0.0, 0.0, 0.8, 1.0);
   }
 
+  // (a camera's angle is the height of its picture: held against the rocket's outline in the game's own pictures, 2 January 2027)
+  private final func Yaw() -> Float = CPGeo.Atan2(this.m_eyeAt.X - this.m_eyeOn.X, this.m_eyeOn.Y - this.m_eyeAt.Y)
+
+  private final func Pitch() -> Float {
+    let dx = this.m_eyeOn.X - this.m_eyeAt.X;
+    let dy = this.m_eyeOn.Y - this.m_eyeAt.Y;
+    return CPGeo.Atan2(this.m_eyeOn.Z - this.m_eyeAt.Z, SqrtF(dx * dx + dy * dy));
+  }
+
+  /// a point of the world as the table's view sees it: x and y from -1 to 1 over the picture, z how far before the eye (0 and less: behind it);
+  /// w 0: the table has no view of its own now
+  public final func Sees(p: Vector4) -> Vector4 {
+    let o: Vector4;
+    if !this.m_on {
+      return o;
+    }
+    let fx = this.m_eyeOn.X - this.m_eyeAt.X;
+    let fy = this.m_eyeOn.Y - this.m_eyeAt.Y;
+    let fz = this.m_eyeOn.Z - this.m_eyeAt.Z;
+    let flat = MaxF(0.0001, SqrtF(fx * fx + fy * fy));
+    let far = SqrtF(flat * flat + fz * fz);
+    let rx = fy / flat;
+    let ry = -fx / flat;
+    fx = fx / far;
+    fy = fy / far;
+    fz = fz / far;
+    let dx = p.X - this.m_eyeAt.X;
+    let dy = p.Y - this.m_eyeAt.Y;
+    let dz = p.Z - this.m_eyeAt.Z;
+    let deep = dx * fx + dy * fy + dz * fz;
+    o.Z = deep;
+    o.W = 1.0;
+    if deep < 0.01 {
+      o.Z = MinF(0.0, deep);
+      return o;
+    }
+    let half = TanF(CPGeo.Rad(this.m_eyeFov) * 0.5) * deep;
+    o.X = (dx * rx + dy * ry) / (half * MaxF(0.5, this.sys.Screen().Aspect()));
+    o.Y = (dz * (rx * fy - ry * fx) + (dx * ry - dy * rx) * fz) / half;
+    return o;
+  }
+
+  /// once, as the view stands: does the picture really come from there? If not, it is played from V's own eyes: never again from under the city
+  private final func LookOnce() {
+    this.m_looked = true;
+    let off = this.m_eye.Off();
+    let c = CPFelt.Middle(this.m_place.kind);
+    let mid = CPFelt.Out(this.m_place, c.X, c.Y, c.Z);
+    let mine = this.Sees(mid);
+    let game = GameInstance.GetCameraSystem(GetGameInstance()).ProjectPoint(mid);
+    let own = this.m_eye.Astray();
+    CPLog("felt", s"the picture is taken \(CPF(off, 2)) m from the view's place, its camera stands \(CPF(own, 2)) m from it (moved anew \(this.m_eye.Pushes()) times); the middle of the table at \(CPF(mine.X, 3)) \(CPF(mine.Y, 3)) of the picture, by the game \(CPF(game.X, 3)) \(CPF(game.Y, 3))");
+    if off > 30.0 || own > 30.0 {
+      CPLog("felt", "THE GAME SHOWS ANOTHER PLACE: played from V's own eyes");
+      this.OwnEyes();
+    }
+  }
+
+  /// the table's own view given up: V's own eyes, turned to the table
+  private final func OwnEyes() {
+    this.m_eye.Shut(0.2);
+    this.m_on = false;
+    this.m_hostAt = this.sys.Now() + 100000.0;
+    if this.m_hidden {
+      this.m_hidden = false;
+      this.sys.Unseen(false);
+    }
+    let v = this.sys.Player();
+    let p = v.GetWorldPosition();
+    GameInstance.GetTeleportationFacility(this.sys.Game()).Teleport(v, p, CPGeo.Facing(CPGeo.Atan2(p.X - this.m_place.x, this.m_place.y - p.Y)));
+    this.sys.Palm().Swings(1.0);
+  }
+
   private final func Show(which: Int32, seconds: Float) {
-    if !IsDefined(this.m_eye) {
+    if !this.m_eye.There() {
       return;
     }
     let look: Vector4;
@@ -451,6 +664,7 @@ public class CPFelt extends IScriptable {
     this.m_toAt = at;
     this.m_toOn = look;
     this.m_toFov = fov;
+    this.sys.Palm().Swings(seconds);
     if this.m_on {
       // one eye, which goes over there
       this.m_fromAt = this.m_eyeAt;
@@ -465,19 +679,15 @@ public class CPFelt extends IScriptable {
     this.m_eyeFov = fov;
     this.m_swing = 1.0;
     this.Aim();
-    this.m_eye.Activate(seconds, false);
+    this.m_eye.Open(seconds);
     this.m_on = true;
+    this.m_openAt = this.sys.Now() + seconds;
     this.m_hidden = true;
     this.sys.Unseen(true);
   }
 
   private final func Aim() {
-    let dx = this.m_eyeOn.X - this.m_eyeAt.X;
-    let dy = this.m_eyeOn.Y - this.m_eyeAt.Y;
-    let dz = this.m_eyeOn.Z - this.m_eyeAt.Z;
-    this.m_eye.SetLocalPosition(CPGeo.V(this.m_eyeAt.X - this.m_place.x, this.m_eyeAt.Y - this.m_place.y, this.m_eyeAt.Z - this.m_place.z, 1.0));
-    this.m_eye.SetLocalOrientation(CPGeo.Turn(CPGeo.Atan2(-dx, dy), CPGeo.Atan2(dz, SqrtF(dx * dx + dy * dy)), 0.0));
-    this.m_eye.SetFOV(this.m_eyeFov);
+    this.m_eye.Put(this.m_eyeAt, this.Yaw(), this.Pitch(), this.m_eyeFov);
   }
 
   private final static func Mix(a: Vector4, b: Vector4, u: Float) -> Vector4 = CPGeo.V(a.X + (b.X - a.X) * u, a.Y + (b.Y - a.Y) * u, a.Z + (b.Z - a.Z) * u, 1.0)
@@ -493,8 +703,16 @@ public class CPFelt extends IScriptable {
 
   public final func NextView() {
     if this.m_table >= 0 {
-      this.m_view = (this.m_view + 1) % 3;
-      if this.m_shot < 3 { this.Show(this.m_view, 0.6); }
+      this.m_view = (this.m_view + 1) % 4;
+      if this.m_shot < 4 { this.Show(this.m_view, 0.65); }
+    }
+  }
+
+  /// one of the views, or back to V's own eyes from it
+  public final func View(which: Int32) {
+    if this.m_table >= 0 {
+      this.m_view = this.m_view == which ? 0 : which;
+      if this.m_shot < 4 { this.Show(this.m_view, 0.65); }
     }
   }
 
@@ -516,11 +734,11 @@ public class CPFelt extends IScriptable {
     this.m_wheel0 = this.m_wheel1;
     this.m_spin = 0.0;
     this.LayAt(this.m_place, CPFelt.Key(2, 1, 0), CPModels.Pea(), 1.0, 0.0, 0.0, 1.0, 0.0, false, 0.0, 0.0, 0.0, 0.0, true);
-    this.Show(3, 0.8);
+    this.Show(4, 0.8);
   }
 
   public final func Spun() {
-    if this.m_shot == 3 { this.Show(this.m_view, 0.9); }
+    if this.m_shot == 4 { this.Show(this.m_view, 0.9); }
   }
 
   private final func Turned(u: Float) -> Float {
@@ -583,11 +801,17 @@ public class CPFelt extends IScriptable {
     this.m_throw += 1;
     this.LayAt(this.m_place, CPFelt.Key(41, 1, this.m_throw % 2), CPModels.Die(d1), 2.2, p[n + 4], 0.0, p[n + 5] + 0.05, 0.0, false, 0.0, 0.0, 0.0, 0.0, true);
     this.LayAt(this.m_place, CPFelt.Key(41, 2, this.m_throw % 2), CPModels.Die(d2), 2.2, p[n + 4], 0.1, p[n + 5] + 0.05, 0.0, false, 0.0, 0.0, 0.0, 0.0, true);
-    this.Show(4, 0.7);
+    this.Show(5, 0.7);
+  }
+
+  /// between the two where they came to rest
+  public final func Rest() -> Vector4 {
+    let p = CPFelts.Dice();
+    return ArraySize(this.m_rest) < 6 ? CPGeo.V(0.0, 0.0, 0.0, 1.0) : CPGeo.V((this.m_rest[0] + this.m_rest[3]) * 0.5, (this.m_rest[1] + this.m_rest[4]) * 0.5, p[ArraySize(p) - 4], 1.0);
   }
 
   public final func Thrown() {
-    if this.m_shot == 4 { this.Show(this.m_view, 0.9); }
+    if this.m_shot == 5 { this.Show(this.m_view, 0.9); }
   }
 
   private final func Rolling() {
@@ -659,13 +883,11 @@ public class CPFelt extends IScriptable {
   public final func Tick(at: Vector4, now: Float) {
     if this.m_goneAt > 0.0 && now - this.m_goneAt > 1.2 && this.m_table < 0 {
       this.m_goneAt = 0.0;
-      GameInstance.GetStaticEntitySystem().DespawnTagged(n"CrystalPalace.Felt");
-      this.m_eye = null;
+      this.m_eye.Gone();
     }
     if this.m_table >= 0 && !this.m_on && now - this.m_hostAt > 0.3 {
-      let h = GameInstance.GetStaticEntitySystem().GetEntity(this.m_host);
-      if IsDefined(h) && h.IsAttached() && IsDefined(this.m_eye) {
-        this.Show(this.m_view, 0.9);
+      if this.m_eye.There() {
+        this.Show(this.m_view, 0.8);
       } else {
         if now - this.m_hostAt > 4.0 {
           CPLog("felt", "no view of the table: played from V's own eyes");
@@ -673,8 +895,20 @@ public class CPFelt extends IScriptable {
         }
       }
     }
+    if this.m_on && !this.m_looked && now - this.m_openAt > 0.35 { this.LookOnce(); }
     // a thing that came without its model is asked for again
     let i = 0;
+    while i < ArraySize(this.m_own) {
+      let it = this.m_own[i];
+      if !it.made { this.Come(it); }
+      if !it.made && now - it.asked > 1.5 && it.tries < 4 {
+        it.tries += 1;
+        GameInstance.GetStaticEntitySystem().DespawnEntity(it.id);
+        this.Ask(it);
+      }
+      i += 1;
+    }
+    i = 0;
     while i < ArraySize(this.m_items) {
       let it = this.m_items[i];
       if !it.made { this.Come(it); }
@@ -699,7 +933,7 @@ public class CPFelt extends IScriptable {
         it.turned = false;
         GameInstance.GetStaticEntitySystem().DespawnEntity(it.old);
       }
-      this.Set(it, it.at, it.yaw, 0.0, 0.0);
+      this.Set(it, it.at, it.yaw, it.pitch, it.roll);
     }
   }
 
@@ -759,17 +993,25 @@ public class CPFelt extends IScriptable {
   public final func Clear() {
     this.Rise();
     GameInstance.GetStaticEntitySystem().DespawnTagged(n"CrystalPalace.Item");
-    GameInstance.GetStaticEntitySystem().DespawnTagged(n"CrystalPalace.Felt");
+    this.m_eye.Gone();
     ArrayClear(this.m_items);
+    ArrayClear(this.m_own);
     ArrayClear(this.m_round);
-    this.m_eye = null;
     this.m_goneAt = 0.0;
   }
 
   // ------------------------------------------------------------------ a frame
   public final func Step(dt: Float) {
-    if this.m_on && this.m_swing < 1.0 && IsDefined(this.m_eye) { this.Swing(dt); }
+    if this.m_on {
+      // (told where it stands in every frame: so the game cannot lose it)
+      if this.m_swing < 1.0 { this.Swing(dt); } else { this.Aim(); }
+    }
     let i = 0;
+    while i < ArraySize(this.m_own) {
+      if !this.m_own[i].made { this.Come(this.m_own[i]); }
+      i += 1;
+    }
+    i = 0;
     while i < ArraySize(this.m_items) {
       let it = this.m_items[i];
       if !it.made { this.Come(it); }

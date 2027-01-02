@@ -9,7 +9,7 @@ S = [LAY.sectors[i] for i in range(1, len(LAY.sectors) + 1)]
 PARTS = [("^T2", "HEAD ADMIN DOME"), ("^SH[BC]?$", "SKY PORT"), ("^T3[BC]?$", "SKY PORT"), ("^T1$", "SKY PORT"), ("^STU$", "SKY PORT"), (r"^SR\d", "STAFF RESIDENCES"), ("^S[LPR]$", "STAFF RESIDENCES"),
          ("^C0$", "GRAND LIFT"), ("^C6$", "NORTH LIFT"), ("^WL$", "WEST LIFT"), ("^C[17]$", "CASINO RING"), ("^C[28]$", "RESORT RING"), ("^C[39EW]$", "CINEMA LEVEL"), ("^CD$", "CINEMA LEVEL"), ("^W1$", "CINEMA LEVEL"),
          ("^P[LP]$", "PENTHOUSES"), (r"^PH\d", "PENTHOUSES"), ("^C4$", "GALLERIA LEVEL"), ("^W2C?$", "GALLERIA LEVEL"), ("^V[PHS]$", "GALLERIA LEVEL"), ("^C5$", "SKY GARDEN LEVEL"), ("^W3$", "SKY GARDEN LEVEL"),
-         ("^H[EW]$", "RESORT RING / GRAND HOTEL"), ("^U6$", "RESORT RING / GRAND HOTEL"), ("^O[BH]$", "HOLO OPERA HOUSE"), ("^MB$", "MEDBAY"), ("^RC$", "PALACE CORE"), ("^CQ$", "PALACE CORE"), ("^CN$", "CASINO RING"),
+         ("^H[EW]$", "GRAND HOTEL / RESORT RING"), ("^U6$", "GRAND HOTEL / RESORT RING"), ("^O[BH]$", "HOLO OPERA HOUSE"), ("^MB$", "MEDBAY"), ("^RC$", "PALACE CORE"), ("^CQ$", "PALACE CORE"), ("^CN$", "CASINO RING"),
          ("^NC", "NCART"), ("^MT$", "MAINTENANCE"), ("^L", "CASINO RING"), ("^U", "RESORT RING")]
 def part(i):
     for p, w in PARTS:
@@ -32,6 +32,7 @@ rows = []
 for s in S:
     n = re.sub(r' \(\d+\)$', '', s.name); n = re.sub(r' \(dock (\d)\)$', r', dock \1', n).replace(' (VIP)', '').replace('"', "'")
     n = re.sub(r'^NCART (.*) entrance$', r'\1, NCART', n)
+    n = re.sub(r'^NCART (.*) station$', r'\1, NCART station', n)
     if s.kind == 'box': q = (0, s.x0, s.x1, s.y0, s.y1, 0.0)
     elif s.kind == 'obox': q = (1, s.x, s.y, s.yaw, s.hx, s.hy)
     elif s.kind == 'cyl': q = (2, s.x, s.y, s.r, 0.0, 0.0)
@@ -49,7 +50,7 @@ def at(x, y, z):
 P = LAY.points
 def pt(k, dz=0.0): p = P[k]; return (p.x, p.y, p.z + dz, p.heading)
 stops = [("Sky Port", "SKY PORT / DOCK 1", pt('skyport')), ("Arrivals hall", "CASINO RING", pt('oldArrival'))]
-want = [("Galleria Casino", "GALLERIA LEVEL", 'casino'), ("Grand Hotel lobby", "RESORT RING / GRAND HOTEL", 'hotelLobby'), ("Food Hall", "CASINO RING", 'foodHall'), ("Arms Market", "CASINO RING", 'armsMarket'),
+want = [("Galleria Casino", "GALLERIA LEVEL", 'casino'), ("Grand Hotel lobby", "GRAND HOTEL / RESORT RING", 'hotelLobby'), ("Food Hall", "CASINO RING", 'foodHall'), ("Arms Market", "CASINO RING", 'armsMarket'),
         ("Snow Realm", "CASINO RING", 'snowRealm'), ("Cloud Nine", "CASINO RING", 'cloudNine'), ("Holo Opera House", "UNDER THE CINEMA LEVEL", 'opera'), ("Staff Residences", "SKY PORT", 'staffResidences'),
         ("Head Admin Dome", "THE TOP", 'domeEntry'), ("Server Room", "THE TOP", 'serverRoom')]
 for n, p, k in want: stops.append((n, p, pt(k)))

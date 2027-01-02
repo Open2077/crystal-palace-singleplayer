@@ -3,9 +3,11 @@ where on its felt everything goes), from the multiplayer palace's crystal_palace
 from paths import palace, script, work
 import os, sys, json
 from lupa import LuaRuntime
+from themes import LOOKS, reel_order
 R = palace() + '/resources/'
 OUT = script('')
 L = LuaRuntime(unpack_returned_tuples=True); L.execute(open(R + 'crystal_palace_games/shared/tables.lua', encoding='utf-8').read())
+L.execute(open(R + 'crystal_palace_games/shared/rails.lua', encoding='utf-8').read())
 D = L.globals().CasinoData
 L2 = LuaRuntime(unpack_returned_tuples=True); L2.execute("CrystalPalace={}"); L2.execute(open(R + 'crystal_palace/shared/station.lua', encoding='utf-8').read())
 Y = L2.globals().CrystalPalace.layout
@@ -17,6 +19,10 @@ def f(v):
 #      88-93 the dice, then the rest
 names = [('card_%s%s' % (r, s)) for s in 'shdc' for r in 'a23456789tjqk'] + ['card_back'] + ['chip_%d_%d' % (v, k) for v in (1, 5, 25, 100, 500, 1000, 5000) for k in range(1, 6)] + ['die_%d' % k for k in range(1, 7)]
 names += ['puck_on', 'puck_off', 'dealer_button', 'roulette_dolly', 'roulette_ball', 'wheel'] + ['pool_ball_%d' % k for k in range(16)] + ['pool_cue']
+# what is pressed and held at a table (1.2.0): the plates in the order of CPPalm's words, the aim's pieces, the rings; then the slot machines' reels
+PLATES = ['hit', 'stand', 'double', 'split', 'insure', 'no', 'deal', 'again', 'clear', 'spin', 'undo', 'roll', 'fold', 'check', 'call', 'bet', 'raise', 'allin', 'topup', 'rerack', 'concede', 'leave', 'minus', 'plus', 'auto']
+names += ['plate_' + w for w in PLATES] + ['aim_80', 'aim_40', 'aim_20', 'aim_10', 'aim_05', 'aim_ring', 'hand_ring', 'reel_win']
+names += ['reels_' + t for t in LOOKS] + ['reel_%s_%s' % (t, x.lower()) for t in LOOKS for x in reel_order(t)]
 paths = [D.models[n] for n in names]
 NC = Y.ncart; bd = NC.board if NC else None
 extra = []
@@ -35,23 +41,28 @@ o += ["  public final static func Path(i: Int32) -> ResRef {"] + ["    if i < %d
       "  public final static func Back() -> Int32 = %d" % idx['card_back'], "  public final static func Die(n: Int32) -> Int32 = %d + n" % (idx['die_1'] - 1), "  public final static func PuckOn() -> Int32 = %d" % idx['puck_on'],
       "  public final static func PuckOff() -> Int32 = %d" % idx['puck_off'], "  public final static func Button() -> Int32 = %d" % idx['dealer_button'], "  public final static func Dolly() -> Int32 = %d" % idx['roulette_dolly'],
       "  public final static func Pea() -> Int32 = %d" % idx['roulette_ball'], "  public final static func Wheel() -> Int32 = %d" % idx['wheel'], "  public final static func Pool(n: Int32) -> Int32 = %d + n" % idx['pool_ball_0'],
-      "  public final static func Cue() -> Int32 = %d" % idx['pool_cue'], "  /// so many chips (1 to 5) of the v-th value: 1, 5, 25, 100, 500, 1000, 5000", "  public final static func Chips(v: Int32, count: Int32) -> Int32 = %d + v * 5 + count - 1" % idx['chip_1_1'], "}", ""]
+      "  public final static func Cue() -> Int32 = %d" % idx['pool_cue'], "  /// what lies on the rim to be pressed: " + ', '.join('%d %s' % (k, w) for k, w in enumerate(PLATES)), "  public final static func Plate(word: Int32) -> Int32 = %d + word" % idx['plate_hit'],
+      "  /// a lit line on the cloth 80, 40, 20, 10, 5 cm long, the ring at its end, the ring under your next chip", "  public final static func Aim(i: Int32) -> Int32 = %d + i" % idx['aim_80'],
+      "  public final static func AimRing() -> Int32 = %d" % idx['aim_ring'], "  public final static func HandRing() -> Int32 = %d" % idx['hand_ring'],
+      "  /// the slot machines: the cabinet of each of the four, the frame round what won, a symbol's piece of the drum (Machines.reds: icons)", "  public final static func Reels(look: Int32) -> Int32 = %d + look" % idx['reels_neon'],
+      "  public final static func ReelWin() -> Int32 = %d" % idx['reel_win'], "  public final static func Symbol(icon: Int32) -> Int32 = %d + icon" % (idx['reels_neon'] + 4), "  /// so many chips (1 to 5) of the v-th value: 1, 5, 25, 100, 500, 1000, 5000", "  public final static func Chips(v: Int32, count: Int32) -> Int32 = %d + v * 5 + count - 1" % idx['chip_1_1'], "}", ""]
 open(OUT + '/Models.reds', 'w').write('\n'.join(o))
 # ---- the tables: kind (0 blackjack a, 1 blackjack b, 2 roulette, 3 baccarat, 4 craps, 5 poker, 6 pool), x, y, z, yaw, the least and the most to stake
-KIND = {'bj_a': 0, 'bj_b': 1, 'roulette': 2, 'baccarat': 3, 'craps': 4, 'poker': 5, 'pool': 6}
+KIND = {'bj_a': 0, 'bj_b': 1, 'roulette': 2, 'baccarat': 3, 'craps': 4, 'poker': 5, 'pool': 6, 'slots': 7}
 T = V(D.tables); rows = []; rooms = []
 for t in T:
     lim = V(t.limits) if t.limits else [0, 0]
     if t.room not in rooms: rooms.append(t.room)
-    rows.append((KIND[t.spots], t.x + 15000, t.y - 10500, t.z - 15000, t.yaw, lim[0], lim[1] if len(lim) > 1 else lim[0], rooms.index(t.room)))
+    how = {V(t.seats)[k].type for k in range(len(V(t.seats)))}; assert len(how) == 1, (t.id, how)          # all its seats alike: chairs, stools or standing
+    rows.append((KIND[t.spots] + 10 * ('chair', 'stool', 'stand').index(how.pop()), t.x + 15000, t.y - 10500, t.z - 15000, t.yaw, lim[0], lim[1] if len(lim) > 1 else lim[0], rooms.index(t.room)))
 print(len(rows), 'tables', rooms)
 def arr(name, note, vals, per=8):
     v = [f(x) for x in vals]
     return ["  /// " + note, "  public final static func %s() -> array<Float> = [" % name, '    ' + ',\n    '.join(', '.join(v[i:i + per]) for i in range(0, len(v), per)) + ']', ""]
 o = ["// Crystal Palace -- the game tables: where each of the %d stands, and where on each kind of felt the cards, the chips and the players go" % len(rows), "// (in the table's own frame: x to the right, y towards the players). Written by tools/felts.py from the multiplayer palace's own", "// tables; change it there.", "module CrystalPalace", "",
-     "public struct CPFeltPlace {", "  public let kind: Int32;        // 0, 1 blackjack, 2 roulette, 3 baccarat, 4 craps, 5 hold'em, 6 pool", "  public let x: Float;", "  public let y: Float;", "  public let z: Float;", "  public let yaw: Float;",
+     "public struct CPFeltPlace {", "  public let kind: Int32;        // 0, 1 blackjack, 2 roulette, 3 baccarat, 4 craps, 5 hold'em, 6 pool, 7 a slot machine", "  public let eye: Float;         // how high a player's eyes are there: on a chair, on a stool, standing", "  public let x: Float;", "  public let y: Float;", "  public let z: Float;", "  public let yaw: Float;",
      "  public let least: Int32;", "  public let most: Int32;", "  public let room: Int32;", "}", "", "public class CPFelts extends IScriptable {", "  public let tables: array<CPFeltPlace>;", "",
-     "  private final func T(kind: Int32, x: Float, y: Float, z: Float, yaw: Float, least: Int32, most: Int32, room: Int32) {", "    let t: CPFeltPlace;", "    t.kind = kind;", "    t.x = x - 15000.0;", "    t.y = y + 10500.0;", "    t.z = z + 15000.0;", "    t.yaw = yaw;", "    t.least = least;",
+     "  private final func T(kind: Int32, x: Float, y: Float, z: Float, yaw: Float, least: Int32, most: Int32, room: Int32) {", "    let t: CPFeltPlace;", "    t.kind = kind % 10;", "    t.eye = kind >= 20 ? 1.62 : (kind >= 10 ? 1.40 : 1.22);", "    t.x = x - 15000.0;", "    t.y = y + 10500.0;", "    t.z = z + 15000.0;", "    t.yaw = yaw;", "    t.least = least;",
      "    t.most = most;", "    t.room = room;", "    ArrayPush(this.tables, t);", "  }", ""]
 c = 60; ch = [rows[i:i + c] for i in range(0, len(rows), c)]
 for k, p in enumerate(ch):

@@ -1,6 +1,6 @@
 // Crystal Palace -- NCART: a ride from one stop to another of the same line, in the train. Two of the game's own metro cars run on the
-// line's way (Rails.reds), the rider's camera is a part of the car (as in the rocket: seat and eye are one thing). The body waits in
-// the hall of the stop nearest to the train meanwhile, so the tunnel round the train is always in the world, and stands on the
+// line's way (Rails.reds), the rider's camera is a part of the car (as in the rocket: seat and eye are one thing). The body goes along
+// meanwhile, out of sight, on the floors beside the track, so the tunnel round the train is always in the world, and stands on the
 // platform at the end. Whatever fails: the ride is a cut under black.
 module CrystalPalace
 
@@ -25,10 +25,11 @@ public class CPTrain extends IScriptable {
   private let m_lookYaw: Float;
   private let m_lookUp: Float;
   private let m_skipAt: Float;
-  private let m_rest: Int32;           // the stop in whose hall the body waits
+  private let m_rest: Int32;           // the floor the body stands on (Rails.reds: floors); how many it has been on, without finding it there
+  private let m_restSteps: Int32;
+  private let m_restMiss: Int32;
   private let m_restFloor: Bool;
   private let m_pinnedAt: Float;
-  private let m_restAt: Float;
   private let m_frames: Int32;
   private let m_slow: Float;
   private let m_eyeWorst: Float;
@@ -93,6 +94,8 @@ public class CPTrain extends IScriptable {
     this.m_held = [false, false, false, false];
     this.Way();
     this.m_rest = -1;
+    this.m_restSteps = 0;
+    this.m_restMiss = 0;
     this.m_frames = 0;
     this.m_slow = 0.0;
     this.m_eyeWorst = 0.0;
@@ -270,6 +273,7 @@ public class CPTrain extends IScriptable {
       return;
     }
     this.m_on = on;
+    this.sys.Unseen(on);                          // (V's body stands on the platforms the train goes by)
     if !IsDefined(this.m_rider) {
       return;
     }
@@ -293,47 +297,30 @@ public class CPTrain extends IScriptable {
     this.m_made = 0;
   }
 
-  // ------------------------------------------------------------------ the body waits in a hall by the way
+  /// V's own body goes along, on floors near the cars, never more than 27 m at a time. (It used to wait in the halls and go from one to the next
+  /// half way: three hundred metres at once, and the game showed its loading screen in the middle of the ride.)
   private final func Rest(s: Float, now: Float) {
     let r = CPRails.Get();
-    let whole = r.length[this.m_line];
-    if now - this.m_restAt > 0.5 || this.m_rest < 0 {
-      this.m_restAt = now;
-      let best = -1;
-      let least = 99999.0;
-      let i = 0;
-      while i < ArraySize(r.stations) {
-        if r.stations[i].line == this.m_line {
-          let d = AbsF(r.stations[i].s - (s - whole * Cast<Float>(FloorF(s / whole))));
-          d = MinF(d, whole - d);
-          // (the one it is at keeps it a little longer: no going to and fro half way)
-          if i == this.m_rest { d -= 30.0; }
-          if d < least {
-            least = d;
-            best = i;
-          }
-        }
-        i += 1;
-      }
-      if best != this.m_rest {
-        this.m_rest = best;
-        this.m_restFloor = false;
-        this.m_pinnedAt = -1.0;
-      }
+    let best = r.FloorBy(this.m_line, s);
+    if best != this.m_rest {
+      if this.m_rest >= 0 && !this.m_restFloor { this.m_restMiss += 1; }
+      this.m_rest = best;
+      this.m_restSteps += 1;
+      this.m_restFloor = false;
+      this.m_pinnedAt = -1.0;
     }
     if this.m_restFloor {
       return;
     }
-    let q = r.stations[this.m_rest];
-    let at = CPGeo.V(q.hallX, q.hallY, q.hallZ + 0.05, 1.0);
+    let at = r.FloorAt(best);
     if this.sys.Travel().Floor(at) {
       this.m_restFloor = true;
-      this.Body(at, q.hallYaw);
+      this.Body(at, 0.0);
       return;
     }
     if now - this.m_pinnedAt > 0.12 {
       this.m_pinnedAt = now;
-      this.Body(at, q.hallYaw);
+      this.Body(at, 0.0);
     }
   }
 
@@ -470,7 +457,7 @@ public class CPTrain extends IScriptable {
       this.Rest(this.m_s0, now);
       this.Move(this.m_s0);
       if this.Ready() && since > 1.0 && (this.m_restFloor || since > 6.0) {
-        CPLog("train", s"in the train after \(CPF(since, 1)) s; the body \(this.m_restFloor ? "waits in the hall" : "HAS NO FLOOR")");
+        CPLog("train", s"in the train after \(CPF(since, 1)) s; the body \(this.m_restFloor ? "stands by" : "HAS NO FLOOR")");
         this.See(true);
         screen.Flight(true);
         screen.Veil(0, 0.0, 0.8);
@@ -563,7 +550,7 @@ public class CPTrain extends IScriptable {
     this.Gone();
     GameObject.PlaySoundEvent(this.sys.Player(), n"v_metro_ue_int_exit");
     GameObject.PlaySoundEvent(this.sys.Player(), n"dev_elevator_01_doors_open");
-    CPLog("train", s"\(this.m_frames) frames, the longest \(CPF(this.m_slow * 1000.0)) ms, the eye at most \(CPF(this.m_eyeWorst, 3)) m off its seat");
+    CPLog("train", s"\(this.m_frames) frames, the longest \(CPF(this.m_slow * 1000.0)) ms, the eye at most \(CPF(this.m_eyeWorst, 3)) m off its seat; the body went along in \(this.m_restSteps) steps, \(this.m_restMiss) of them without a floor");
     this.m_state = 0;
     this.sys.Hop(this.m_to);
   }
